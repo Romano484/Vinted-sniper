@@ -20,7 +20,8 @@ MIN_GAP_EUR = float(os.getenv("MIN_SAVING_EUR", "100"))
 MIN_SOLD_COMPS = int(os.getenv("MIN_SOLD_COMPS", "5"))
 SOLD_LOOKBACK_DAYS = int(os.getenv("SOLD_LOOKBACK_DAYS", "90"))
 SOLD_CACHE_DAYS = int(os.getenv("SOLD_CACHE_DAYS", "14"))
-SOLD_LOOKUPS_PER_RUN = int(os.getenv("SOLD_LOOKUPS_PER_RUN", "2"))
+SOLD_LOOKUPS_PER_RUN = int(os.getenv("SOLD_LOOKUPS_PER_RUN", "1"))
+SOLD_DAILY_BUDGET = int(os.getenv("SOLD_DAILY_BUDGET", "3"))
 SOLD_MONTHLY_BUDGET = int(os.getenv("SOLD_MONTHLY_BUDGET", "80"))
 
 URLS_FILE = Path("search_urls.json")
@@ -350,6 +351,12 @@ def get_sold_comps(query, state, lookups_this_run):
 
     if not SOLD_API_KEY:
         return {"status": "missing_api_key", "query": query}, lookups_this_run
+    today = now.strftime("%Y-%m-%d")
+    if state.get("daily_date") != today:
+        state["daily_date"] = today
+        state["daily_requests_used"] = 0
+    if state.get("daily_requests_used", 0) >= SOLD_DAILY_BUDGET:
+        return {"status": "daily_budget_exhausted", "query": query}, lookups_this_run
     if state.get("requests_used", 0) >= SOLD_MONTHLY_BUDGET:
         return {"status": "local_budget_exhausted", "query": query}, lookups_this_run
     if lookups_this_run >= SOLD_LOOKUPS_PER_RUN:
@@ -406,9 +413,13 @@ def main():
         raise SystemExit("search_urls.json must contain a JSON list.")
 
     month = datetime.now(timezone.utc).strftime("%Y-%m")
-    sold_state = load_json(SOLD_CACHE_FILE, {"month": month, "requests_used": 0, "models": {}})
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    sold_state = load_json(SOLD_CACHE_FILE, {"month": month, "requests_used": 0, "daily_date": today, "daily_requests_used": 0, "models": {}})
     if sold_state.get("month") != month:
-        sold_state = {"month": month, "requests_used": 0, "models": sold_state.get("models", {})}
+        sold_state = {"month": month, "requests_used": 0, "daily_date": today, "daily_requests_used": 0, "models": sold_state.get("models", {})}
+    elif sold_state.get("daily_date") != today:
+        sold_state["daily_date"] = today
+        sold_state["daily_requests_used"] = 0
     seen = load_json(SEEN_FILE, {})
     evaluated = load_json(EVALUATED_FILE, {})
 
@@ -461,7 +472,7 @@ def main():
             continue
         result, lookups_this_run = get_sold_comps(query, sold_state, lookups_this_run)
         query_results[query] = result
-        if result.get("status") in ("quota_exhausted", "auth_error"):
+        if result.get("status") in ("quota_exhausted", "auth_error", "daily_budget_exhausted", "local_budget_exhausted"):
             break
         if result.get("status") == "run_lookup_limit":
             continue
@@ -513,7 +524,8 @@ def main():
         f"Finished. Vinted listings parsed: {len(listings)}; eligible model candidates: {len(candidates)}; "
         f"Telegram alerts: {alert_count}; insufficient sold samples: {skipped_insufficient}; "
         f"below profit thresholds: {skipped_below_threshold}; sold API requests used this month: "
-        f"{sold_state.get('requests_used', 0)}/{SOLD_MONTHLY_BUDGET}."
+        f"{sold_state.get('requests_used', 0)}/{SOLD_MONTHLY_BUDGET}; today "
+        f"{sold_state.get('daily_requests_used', 0)}/{SOLD_DAILY_BUDGET}."
     )
 
 if __name__ == "__main__":
