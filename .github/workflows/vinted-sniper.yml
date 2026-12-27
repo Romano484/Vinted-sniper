@@ -11,24 +11,35 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install requests beautifulsoup4
-      - name: Scan search pages and alert Telegram
+      - name: Install dependencies
+        run: python -m pip install --disable-pip-version-check requests beautifulsoup4
+      - name: Validate scanner syntax
+        run: python -m py_compile scanner.py
+      - name: Scan Vinted and compare with completed sales
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          MIN_DISCOUNT_PERCENT: "35"
-          MIN_SAVING_EUR: "50"
+          COMPSNIPER_API_KEY: ${{ secrets.COMPSNIPER_API_KEY }}
+          MIN_DISCOUNT_PERCENT: "40"
+          MIN_SAVING_EUR: "100"
+          MIN_SOLD_COMPS: "5"
+          SOLD_LOOKBACK_DAYS: "90"
+          SOLD_CACHE_DAYS: "14"
+          SOLD_LOOKUPS_PER_RUN: "2"
+          SOLD_MONTHLY_BUDGET: "80"
         run: python scanner.py
-      - name: Save seen listings
+      - name: Save scan history and sold-price cache
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add seen_listings.json
-          git diff --cached --quiet || git commit -m "Update seen Vinted listings"
-          git push
+          git add seen_listings.json evaluated_listings.json sold_cache.json
+          git diff --cached --quiet || git commit -m "Update Vinted scan and sold-price cache"
+          git push origin HEAD:main
