@@ -6,7 +6,6 @@ import hashlib
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from statistics import median
-from urllib.parse import urlencode
 
 import requests
 from bs4 import BeautifulSoup
@@ -36,12 +35,6 @@ SOLD_HEADERS = {
     "User-Agent": "VintedSniper/2.0 (sold-price-comparison)",
     "Accept": "application/json",
 }
-ACCESSORY_ONLY = re.compile(
-    r"\b(case only|coque seule|housse seule|battery only|batterie seule|"
-    r"charger only|chargeur seul|cable only|câble seul|for parts|pour pièces|"
-    r"not working|ne fonctionne pas|broken|hs|pièces détachées|spare parts)\b",
-    re.IGNORECASE,
-)
 
 def load_json(path, default):
     try:
@@ -314,6 +307,9 @@ def fetch_sold_comps(query):
                 body = response.json()
             except ValueError:
                 body = {}
+            if response.status_code in (401, 403):
+                print("CompSniper API key rejected: verify the COMPSNIPER_API_KEY GitHub secret.")
+                return {"status": "auth_error", "query": query}
             if response.status_code == 429:
                 code = body.get("code")
                 if code == "quota_exceeded":
@@ -369,7 +365,7 @@ def telegram(message, vinted_url, comparable_sales):
     keyboard = [[{"text": "↗️ Ouvrir l'annonce Vinted", "url": vinted_url}]]
     sale_buttons = []
     for sale in comparable_sales[:2]:
-        if sale.get("url", "").startswith("https://"):
+        if isinstance(sale.get("url"), str) and sale["url"].startswith("https://"):
             sale_buttons.append({
                 "text": f"Vente eBay {sale['price']:.0f} € · {sale['date']}",
                 "url": sale["url"],
@@ -461,7 +457,7 @@ def main():
             continue
         result, lookups_this_run = get_sold_comps(query, sold_state, lookups_this_run)
         query_results[query] = result
-        if result.get("status") == "quota_exhausted":
+        if result.get("status") in ("quota_exhausted", "auth_error"):
             break
         if result.get("status") == "run_lookup_limit":
             continue
