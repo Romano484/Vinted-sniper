@@ -85,7 +85,7 @@ def sold_search_keyword(title):
 
     # iPad: require a named range and a model/size marker.
     m = re.search(r"\bipad\s*(pro|air|mini)?\b", t, re.I)
-    if m and (re.search(r"\b(m[1-5]|[789]|10|11|12|13)\b", t, re.I) or m.group(1)):
+    if m and re.search(r"\b(m[1-5]|[789]|10|11|12|13)\b", t, re.I):
         model = "Apple iPad"
         if m.group(1):
             model += " " + m.group(1).title()
@@ -118,7 +118,7 @@ def sold_search_keyword(title):
 
     # DJI drones and cameras.
     if re.search(r"\bdji\b", t, re.I):
-        m = re.search(r"\b(mini\s*[2345]\s*(?:pro)?|mavic\s*(?:3|3\s*pro|3\s*classic|air\s*[234]|2\s*pro)|air\s*[234]\s*s?|osmo\s*(?:pocket\s*[234]|action\s*[2345]))\b", t, re.I)
+        m = re.search(r"\b(mini\s*[2345]\s*(?:pro)?|mavic\s*(?:3\s*pro|3\s*classic|3|air\s*[234]|2\s*pro)|air\s*[234]\s*s?|osmo\s*(?:pocket\s*[234]|action\s*[2345]))\b", t, re.I)
         if m:
             return "DJI " + re.sub(r"\s+", " ", m.group(1)).title()
 
@@ -129,13 +129,15 @@ def sold_search_keyword(title):
 
     # Nintendo.
     m = re.search(r"\b(?:nintendo\s*)?switch\s*(oled|lite|v2)?\b", t, re.I)
-    if m and (re.search(r"\bnintendo\b", t, re.I) or m.group(1)):
-        variant = " " + m.group(1).upper() if m.group(1) else ""
+    if m and m.group(1):
+        variant = " " + m.group(1).upper()
         return "Nintendo Switch" + variant
 
     # Steam Deck.
     if re.search(r"\bsteam\s*deck\b", t, re.I):
         variant = " OLED" if re.search(r"\boled\b", t, re.I) else ""
+        if not variant and not storage:
+            return None
         return "Valve Steam Deck" + variant + (f" {storage}" if storage else "")
 
     # Sony headphones and PlayStation.
@@ -205,7 +207,9 @@ def clean_sold_comps(data, query):
     cutoff = (datetime.now(timezone.utc) - timedelta(days=SOLD_LOOKBACK_DAYS)).date()
     for row in items:
         title = str(row.get("title") or "")
-        title_norm = re.sub(r"[^a-z0-9]+", " ", title.casefold())
+        import unicodedata
+        title_ascii = unicodedata.normalize("NFKD", title.casefold()).encode("ascii", "ignore").decode("ascii")
+        title_norm = re.sub(r"[^a-z0-9]+", " ", title_ascii)
         if any(phrase in title_norm for phrase in ignored_phrases):
             continue
         if row.get("listingType") not in (None, "sold"):
@@ -307,7 +311,7 @@ def fetch_sold_comps(query):
                 body = response.json()
             except ValueError:
                 body = {}
-            if response.status_code in (401, 403):
+            if response.status_code in (401, 402, 403):
                 print("CompSniper API key rejected: verify the COMPSNIPER_API_KEY GitHub secret.")
                 return {"status": "auth_error", "query": query}
             if response.status_code == 429:
@@ -352,7 +356,7 @@ def get_sold_comps(query, state, lookups_this_run):
         return {"status": "run_lookup_limit", "query": query}, lookups_this_run
 
     result = fetch_sold_comps(query)
-    if result.get("status") not in ("error", "missing_api_key"):
+    if result.get("status") not in ("error", "missing_api_key", "auth_error", "quota_exhausted"):
         state.setdefault("models", {})[query] = result
         if result.get("status") != "quota_exhausted":
             state["requests_used"] = int(state.get("requests_used", 0)) + 1
