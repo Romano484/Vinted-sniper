@@ -1,17 +1,19 @@
 import os, re, json, time, hashlib
 from pathlib import Path
 from datetime import datetime, timezone
+from collections import defaultdict
 import requests
 from bs4 import BeautifulSoup
 
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
-# Alertes volontairement très sélectives : vraie décote importante + gros écart en euros.
-MIN_DISCOUNT = float(os.getenv("MIN_DISCOUNT_PERCENT", "50"))
+# Comparaison avec les annonces Vinted comparables visibles, pas avec le prix neuf.
+MIN_DISCOUNT = float(os.getenv("MIN_DISCOUNT_PERCENT", "40"))
 MIN_SAVING = float(os.getenv("MIN_SAVING_EUR", "100"))
-MARKET_FILE = Path("market_prices.json")
+MIN_COMPS = int(os.getenv("MIN_COMPARABLE_LISTINGS", "4"))
 SEEN_FILE = Path("seen_listings.json")
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"}
+STOPWORDS = {"occasion", "excellent", "etat", "état", "neuf", "comme", "boite", "boîte", "avec", "sans", "pour", "vend", "vente", "lot", "accessoire", "accessoires", "fonctionne", "marche", "marche", "original", "authentique", "protection", "coque", "chargeur", "cable", "câble"}
 
 def load_json(path, default):
     try:
@@ -30,10 +32,9 @@ def telegram(message):
                 timeout=(10, 30),
             )
             response.raise_for_status()
-            data = response.json()
-            if data.get("ok"):
+            if response.json().get("ok"):
                 return True
-            raise RuntimeError(f"Telegram API error: {data}")
+            raise RuntimeError("Telegram API returned ok=false")
         except (requests.RequestException, RuntimeError) as exc:
             print(f"Telegram send attempt {attempt}/3 failed: {type(exc).__name__}: {exc}")
             if attempt < 3:
@@ -62,14 +63,19 @@ def extract_items(html):
             found[url] = {"title": title[:180], "price": price, "url": url}
     return list(found.values())
 
+def product_key(title):
+    # Clé approximative du modèle : retire les mots d'état/vente et garde les termes de produit.
+    normalized = title.casefold()
+    normalized = re.sub(r"[^a-z0-9à-ÿ]+", " ", normalized)
+    tokens = [t for t in normalized.split() if t not in STOPWORDS and len(t) > 1]
+    # Les mots de modèle (ex. iPhone 15, DJI Mini 4 Pro, Dyson V15) sont conservés.
+    return " ".join(tokens[:7])
+
 def main():
-    urls = json.loads(os.getenv("VINTED_SEARCH_URLS", "[]"))
-    if not urls:
-        urls = load_json(Path("search_urls.json"), [])
+    urls = load_json(Path("search_urls.json"), [])
     if not isinstance(urls, list) or not urls:
-        raise SystemExit("No search URLs: search_urls.json must contain a JSON list.")
-    print(f"Starting selective scan of {len(urls)} configured search pages.")
-    markets = load_json(MARKET_FILE, {})
+        raise SystemExit("search_urls.json must contain a JSON list.")
+    print(f"Scanning {len(urls)} Vinted search pages for comparable listings.")
     seen = load_json(SEEN_FILE, {})
     listings = []
     for index, url in enumerate(urls):
@@ -78,7 +84,7 @@ def main():
             response = requests.get(url, headers=HEADERS, timeout=25)
             print(f"HTTP {response.status_code}")
             if response.status_code in (403, 429, 503):
-                print("Access limited/blocked by Vinted; skipping this page.")
+                print("Vinted rate limit/access restriction; skipping page.")
                 continue
             response.raise_for_status()
             listings.extend(extract_items(response.text))
@@ -87,50 +93,51 @@ def main():
         if index < len(urls)-1:
             time.sleep(4)
 
+    # Médiane des prix affichés pour des titres proches. Écarte les groupes trop petits
+    # pour éviter de présenter une estimation fragile comme un prix de marché.
+    groups = defaultdict(list)
+    for item in listings:
+        key = product_key(item["title"])
+        if key and len(key.split()) >= 2:
+            groups[key].append(item)
+
     alert_count = 0
-    skipped_unknown = 0
+    skipped_no_comps = 0
     skipped_low_margin = 0
     for item in listings:
-        key = hashlib.sha256(item["url"].encode()).hexdigest()
-        if key in seen:
+        key_id = hashlib.sha256(item["url"].encode()).hexdigest()
+        if key_id in seen:
             continue
-        title_norm = item["title"].casefold()
-        market = None
-        matched_model = None
-        # On ne notifie que les modèles exacts répertoriés, pas les annonces génériques.
-        for model, value in markets.items():
-            if model.startswith("_") or not isinstance(value, (int, float)):
-                continue
-            if model.casefold() in title_norm:
-                market = value
-                matched_model = model
-                break
-        if not isinstance(market, (int, float)) or market <= 0:
-            skipped_unknown += 1
+        key = product_key(item["title"])
+        peers = [p["price"] for p in groups.get(key, []) if p["url"] != item["url"]]
+        if len(peers) < MIN_COMPS:
+            skipped_no_comps += 1
             continue
-        discount = (market-item["price"])/market*100
+        # Médiane robuste aux annonces anormalement chères ou bon marché.
+        peers.sort()
+        n = len(peers)
+        market = (peers[n//2] if n % 2 else (peers[n//2-1] + peers[n//2]) / 2)
+        discount = (market-item["price"])/market*100 if market > 0 else 0
         saving = market-item["price"]
-        # Une annonce doit franchir les deux seuils pour déclencher une notification.
         if discount < MIN_DISCOUNT or saving < MIN_SAVING:
             skipped_low_margin += 1
             continue
-
         message = (
-            f"💎 GROS BON PLAN POTENTIEL — {discount:.0f}% sous la référence\n"
-            f"{item['title']}\nPrix annonce : {item['price']:.2f} €\n"
-            f"Référence catalogue : {matched_model} / {market:.2f} €\n"
+            f"💎 BON PLAN À VÉRIFIER — {discount:.0f}% sous les annonces comparables\n"
+            f"{item['title']}\nPrix Vinted : {item['price']:.2f} €\n"
+            f"Prix de marché estimé Vinted : {market:.2f} € (médiane de {len(peers)} annonces comparables)\n"
             f"Écart brut estimé : {saving:.2f} €\n{item['url']}\n"
-            "Attention : prix catalogue neuf, pas une cote d'occasion ni un bénéfice net. "
-            "Vérifier modèle exact, état, accessoires, vendeur et authenticité."
+            "Estimation basée sur les prix affichés d'annonces actives, pas sur les ventes conclues. "
+            "Vérifier que le modèle, l'état et les accessoires sont comparables."
         )
         if telegram(message):
-            seen[key] = datetime.now(timezone.utc).isoformat()
+            seen[key_id] = datetime.now(timezone.utc).isoformat()
             alert_count += 1
         else:
-            print(f"Telegram failed after retries; listing will be retried next scan: {item['url']}")
+            print(f"Telegram failed; will retry next scan: {item['url']}")
         time.sleep(1)
 
     SEEN_FILE.write_text(json.dumps(seen, indent=2), encoding="utf-8")
-    print(f"Finished. Parsed: {len(listings)}; alerts: {alert_count}; unknown model skipped: {skipped_unknown}; below thresholds skipped: {skipped_low_margin}.")
+    print(f"Finished. Parsed: {len(listings)}; alerts: {alert_count}; too few comparables: {skipped_no_comps}; below thresholds: {skipped_low_margin}.")
 if __name__ == "__main__":
     main()
