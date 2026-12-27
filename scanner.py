@@ -21,12 +21,25 @@ def load_json(path, default):
 def telegram(message):
     if not TOKEN or not CHAT_ID:
         raise RuntimeError("Telegram secrets missing: TELEGRAM_BOT_TOKEN and/or TELEGRAM_CHAT_ID")
-    response = requests.post(f"https://api.telegram.org/bot{TOKEN}/sendMessage",
-        data={"chat_id": CHAT_ID, "text": message, "disable_web_page_preview": False}, timeout=20)
-    response.raise_for_status()
-    data = response.json()
-    if not data.get("ok"):
-        raise RuntimeError(f"Telegram API error: {data}")
+
+    # Telegram peut fermer une connexion ponctuellement : réessayer avec délai croissant.
+    for attempt in range(1, 4):
+        try:
+            response = requests.post(
+                f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+                data={"chat_id": CHAT_ID, "text": message, "disable_web_page_preview": False},
+                timeout=(10, 30),
+            )
+            response.raise_for_status()
+            data = response.json()
+            if data.get("ok"):
+                return True
+            raise RuntimeError(f"Telegram API error: {data}")
+        except (requests.RequestException, RuntimeError) as exc:
+            print(f"Telegram send attempt {attempt}/3 failed: {type(exc).__name__}: {exc}")
+            if attempt < 3:
+                time.sleep(2 ** attempt)
+    return False
 
 def extract_items(html):
     soup = BeautifulSoup(html, "html.parser")
@@ -99,9 +112,13 @@ def main():
         else:
             label = "📦 NOUVELLE ANNONCE VINTED"
             reference = "Pas de prix de référence fiable pour ce modèle"
-        telegram(f"{label}\\n{item['title']}\\nPrix annonce : {item['price']:.2f} €\\n{reference}\\n{item['url']}\\nVérifier vendeur, état, accessoires et authenticité.")
-        seen[key] = datetime.now(timezone.utc).isoformat()
-        alert_count += 1
+        message = f"{label}\\n{item['title']}\\nPrix annonce : {item['price']:.2f} €\\n{reference}\\n{item['url']}\\nVérifier vendeur, état, accessoires et authenticité."
+        if telegram(message):
+            seen[key] = datetime.now(timezone.utc).isoformat()
+            alert_count += 1
+        else:
+            print(f"Telegram failed after retries; listing will be retried next scan: {item['url']}")
+        time.sleep(1)
     SEEN_FILE.write_text(json.dumps(seen, indent=2), encoding="utf-8")
     print(f"Finished. Listings parsed: {len(listings)}; alerts sent: {alert_count}.")
 if __name__ == "__main__":
