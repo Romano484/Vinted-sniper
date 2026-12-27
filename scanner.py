@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 
 # Scanner Vinted public pages. Configure VINTED_SEARCH_URLS as JSON array in GitHub Secrets.
 # Uses only low-frequency public page requests; if Vinted blocks/changes markup, exits clearly.
-SEARCH_URLS = json.loads(os.getenv("VINTED_SEARCH_URLS", "[]"))
+SEARCH_URLS = json.loads(os.getenv("VINTED_SEARCH_URLS", "[]")) or load_json(Path("search_urls.json"), [])
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 MIN_DISCOUNT = float(os.getenv("MIN_DISCOUNT_PERCENT", "35"))
