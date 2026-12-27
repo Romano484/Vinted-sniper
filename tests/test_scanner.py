@@ -74,6 +74,13 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(result["status"], "insufficient")
         self.assertEqual(result["sample_count"], 0)
 
+    def test_accessories_and_broken_items_are_excluded(self):
+        self.assertTrue(scanner.is_accessory_or_broken("Coque iPhone 15 Pro Max"))
+        self.assertTrue(scanner.is_accessory_or_broken("Chargeur Dyson V15"))
+        self.assertTrue(scanner.is_accessory_or_broken("DJI Mini 4 Pro pour pièces"))
+        self.assertFalse(scanner.is_accessory_or_broken("DJI Mini 4 Pro Fly More Combo"))
+        self.assertFalse(scanner.is_accessory_or_broken("Dyson V15 Detect Absolute"))
+
     def test_best_offer_uses_actual_accepted_price(self):
         today = datetime.now(timezone.utc).date().isoformat()
         items = []
