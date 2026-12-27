@@ -84,7 +84,7 @@ def main():
         key = hashlib.sha256(item["url"].encode()).hexdigest()
         if discount < MIN_DISCOUNT or saving < MIN_SAVING or key in seen:
             continue
-        telegram(f"🎯 BON PLAN VINTED POTENTIEL\n{item['title']}\nPrix annonce : {item['price']:.2f} €\nPrix marché vérifié : {market:.2f} €\nDécote : {discount:.1f}% (économie {saving:.2f} €)\n{item['url']}\nVérifier vendeur, état et authenticité.")
+        telegram(f"🎯 BON PLAN VINTED POTENTIEL\n{item['title']}\nPrix annonce : {item['price']:.2f} €\nPrix neuf de référence : {market:.2f} € (modèle détecté : {matched_model})\nDécote : {discount:.1f}% (économie {saving:.2f} €)\n{item['url']}\nVérifier vendeur, état et authenticité.")
         seen[key] = datetime.now(timezone.utc).isoformat()
         alert_count += 1
     SEEN_FILE.write_text(json.dumps(seen, indent=2), encoding="utf-8")
