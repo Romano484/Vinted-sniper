@@ -33,7 +33,8 @@ jobs:
           MIN_SOLD_COMPS: "5"
           SOLD_LOOKBACK_DAYS: "90"
           SOLD_CACHE_DAYS: "14"
-          SOLD_LOOKUPS_PER_RUN: "2"
+          SOLD_LOOKUPS_PER_RUN: "1"
+          SOLD_DAILY_BUDGET: "3"
           SOLD_MONTHLY_BUDGET: "80"
         run: python scanner.py
       - name: Save scan history and sold-price cache
