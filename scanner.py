@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 
 # Scanner Vinted public pages. Configure VINTED_SEARCH_URLS as JSON array in GitHub Secrets.
 # Uses only low-frequency public page requests; if Vinted blocks/changes markup, exits clearly.
-SEARCH_URLS = json.loads(os.getenv("VINTED_SEARCH_URLS", "[]")) or load_json(Path("search_urls.json"), [])
+SEARCH_URLS = json.loads(os.getenv("VINTED_SEARCH_URLS", "[]"))
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 MIN_DISCOUNT = float(os.getenv("MIN_DISCOUNT_PERCENT", "35"))
@@ -66,7 +66,7 @@ def main():
     markets = load_json(MARKET_FILE, {})
     seen = load_json(SEEN_FILE, {})
     all_items = []
-    for i, url in enumerate(SEARCH_URLS):
+    for i, url in enumerate(search_urls):
         try:
             r = requests.get(url, headers=HEADERS, timeout=25)
             if r.status_code in (403, 429, 503):
@@ -75,7 +75,7 @@ def main():
             all_items.extend(extract_items(r.text))
         except Exception as e:
             print(f"Search failed: {url} — {e}")
-        if i < len(SEARCH_URLS)-1: time.sleep(8)
+        if i < len(search_urls)-1: time.sleep(8)
     alerts = 0
     for item in all_items:
         title = item["title"]
