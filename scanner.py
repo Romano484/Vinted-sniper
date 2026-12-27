@@ -36,6 +36,18 @@ SOLD_HEADERS = {
     "User-Agent": "VintedSniper/2.0 (sold-price-comparison)",
     "Accept": "application/json",
 }
+ACCESSORY_OR_BROKEN = re.compile(
+    r"\b(coque|case|etui|étui|housse|cover|protection ecran|protection écran|"
+    r"verre trempe|verre trempé|screen protector|chargeur|charger|adaptateur|"
+    r"cable|câble|dock|station de charge|support|bracelet|strap|accessoire|accessory|"
+    r"spare part|replacement part|piece detachee|pieces detachees|pour pieces|"
+    r"for parts|not working|ne fonctionne pas|non fonctionnel|broken|hs|"
+    r"a reparer|à réparer)\b",
+    re.IGNORECASE,
+)
+
+def is_accessory_or_broken(title):
+    return bool(ACCESSORY_OR_BROKEN.search(str(title or "")))
 
 def load_json(path, default):
     try:
@@ -175,7 +187,7 @@ def extract_items(html):
             continue
         url = href if href.startswith("http") else "https://www.vinted.fr" + href
         title = a.get("title") or a.get_text(" ", strip=True)
-        if not title or len(title) < 5:
+        if not title or len(title) < 5 or is_accessory_or_broken(title):
             continue
         parent = a
         for _ in range(5):
@@ -220,6 +232,8 @@ def clean_sold_comps(data, query):
     cutoff = (datetime.now(timezone.utc) - timedelta(days=SOLD_LOOKBACK_DAYS)).date()
     for row in items:
         title = str(row.get("title") or "")
+        if is_accessory_or_broken(title):
+            continue
         title_tokens = normalize_title_tokens(title)
         title_norm = " ".join(title_tokens)
         if any(phrase in title_norm for phrase in ignored_phrases):
