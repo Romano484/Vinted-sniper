@@ -76,15 +76,30 @@ def main():
             time.sleep(4)
     alert_count = 0
     for item in listings:
-        market = markets.get(item["title"])
-        if not isinstance(market, (int, float)) or market <= 0:
-            continue
-        discount = (market-item["price"])/market*100
-        saving = market-item["price"]
         key = hashlib.sha256(item["url"].encode()).hexdigest()
-        if discount < MIN_DISCOUNT or saving < MIN_SAVING or key in seen:
+        if key in seen:
             continue
-        telegram(f"🎯 BON PLAN VINTED POTENTIEL\n{item['title']}\nPrix annonce : {item['price']:.2f} €\nPrix neuf de référence : {market:.2f} € (modèle détecté : {matched_model})\nDécote : {discount:.1f}% (économie {saving:.2f} €)\n{item['url']}\nVérifier vendeur, état et authenticité.")
+        title_norm = item["title"].casefold()
+        market = None
+        matched_model = None
+        for model, value in markets.items():
+            if model.startswith("_") or not isinstance(value, (int, float)):
+                continue
+            if model.casefold() in title_norm:
+                market = value
+                matched_model = model
+                break
+        if isinstance(market, (int, float)) and market > 0:
+            discount = (market-item["price"])/market*100
+            saving = market-item["price"]
+            label = (f"🎯 BON PLAN POTENTIEL — {discount:.1f}% sous la référence"
+                     if discount >= MIN_DISCOUNT and saving >= MIN_SAVING
+                     else f"📦 NOUVELLE ANNONCE (référence {matched_model}: {market:.2f} €; décote {discount:.1f}%)")
+            reference = f"Référence modèle : {matched_model} / {market:.2f} € neuf"
+        else:
+            label = "📦 NOUVELLE ANNONCE VINTED"
+            reference = "Pas de prix de référence fiable pour ce modèle"
+        telegram(f"{label}\\n{item['title']}\\nPrix annonce : {item['price']:.2f} €\\n{reference}\\n{item['url']}\\nVérifier vendeur, état, accessoires et authenticité.")
         seen[key] = datetime.now(timezone.utc).isoformat()
         alert_count += 1
     SEEN_FILE.write_text(json.dumps(seen, indent=2), encoding="utf-8")
