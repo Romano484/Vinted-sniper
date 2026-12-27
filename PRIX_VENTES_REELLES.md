@@ -18,13 +18,14 @@ Cela donne un indicateur de revente basé sur des transactions réelles eBay.fr,
    - Secret : la clé API CompSniper
 5. Ne jamais coller cette clé dans un fichier du dépôt, un message Telegram ou une capture d'écran.
 
-Le plan gratuit CompSniper annonce 100 requêtes/mois. Pour conserver une marge, le scanner s'impose un plafond local de 80 requêtes/mois, 2 nouvelles recherches de prix maximum par exécution et un cache de 14 jours par modèle. Le budget n'est pas dépassé par les scans automatiques.
+Le plan gratuit CompSniper annonce 100 requêtes/mois (sans carte bancaire). Pour conserver une marge, le scanner s'impose un plafond local de 80 requêtes/mois, 3 nouvelles recherches maximum par jour, 1 recherche maximum par exécution et un cache de 14 jours par modèle. Le budget n'est pas dépassé par les scans automatiques. Les consultations des prix sont donc plus lentes que le scan Vinted ; les modèles déjà en cache restent immédiatement comparables.
 
 ## Critères d'alerte
 
 Une annonce est envoyée uniquement si :
 - le modèle précis est reconnu par le scanner ;
 - au moins 5 ventes d'occasion comparables sont trouvées ;
+- le modèle doit être reconnu de façon suffisamment précise ; les titres trop génériques sont ignorés ;
 - la médiane des ventes eBay.fr est au moins 40 % au-dessus du prix Vinted ;
 - l'écart brut médian est d'au moins 100 €.
 
