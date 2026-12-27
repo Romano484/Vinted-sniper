@@ -54,6 +54,26 @@ class ScannerTests(unittest.TestCase):
         self.assertEqual(result["sample_count"], 5)
         self.assertEqual(result["median"], 640)
 
+    def test_different_iphone_variant_is_not_a_comparable(self):
+        today = datetime.now(timezone.utc).date().isoformat()
+        items = []
+        for index in range(5):
+            items.append({
+                "title": f"Apple iPhone 15 Plus 256 GB occasion {index}",
+                "url": f"https://www.ebay.fr/itm/{3000 + index}",
+                "listingType": "sold",
+                "soldPrice": "500",
+                "soldCurrency": "EUR",
+                "endedAt": today,
+                "sellerType": "private",
+                "condition": "Occasion",
+                "conditionId": 3000,
+                "bestOfferAccepted": False,
+            })
+        result = scanner.clean_sold_comps({"items": items}, "Apple iPhone 15 Pro Max 256GB")
+        self.assertEqual(result["status"], "insufficient")
+        self.assertEqual(result["sample_count"], 0)
+
     def test_best_offer_uses_actual_accepted_price(self):
         today = datetime.now(timezone.utc).date().isoformat()
         items = []
