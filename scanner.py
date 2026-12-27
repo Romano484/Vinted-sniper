@@ -139,6 +139,12 @@ def sold_search_keyword(title):
         if m:
             return "DJI " + re.sub(r"\s+", " ", m.group(1)).title()
 
+    # Sonos: prioritize recent speaker and home-cinema generations.
+    if re.search(r"\bsonos\b", t, re.I):
+        m = re.search(r"\b(era\s*(?:100|300)|move\s*2|roam\s*2|arc\s*ultra|beam\s*(?:gen\s*2|2)|sub\s*4|ray)\b", t, re.I)
+        if m:
+            return "Sonos " + re.sub(r"\s+", " ", m.group(1)).title()
+
     # GoPro.
     m = re.search(r"\bgopro\s*(?:hero\s*)?(8|9|10|11|12|13)\b", t, re.I)
     if m:
