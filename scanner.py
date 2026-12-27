@@ -224,7 +224,7 @@ def clean_sold_comps(data, query):
         title_norm = " ".join(title_tokens)
         if any(phrase in title_norm for phrase in ignored_phrases):
             continue
-        if row.get("listingType") not in (None, "sold"):
+        if row.get("listingType") != "sold":
             continue
         if str(row.get("soldCurrency", "")).upper() != "EUR":
             continue
@@ -232,9 +232,10 @@ def clean_sold_comps(data, query):
             continue
         condition = str(row.get("condition") or "").casefold()
         condition_id = row.get("conditionId")
-        if condition_id not in (None, 3000) and not any(word in condition for word in ("occasion", "used", "pre-owned")):
-            continue
-        if condition_id is None and not any(word in condition for word in ("occasion", "used", "pre-owned")):
+        if condition_id is not None:
+            if condition_id != 3000:
+                continue
+        elif not any(word in condition for word in ("occasion", "used", "pre-owned")):
             continue
         ended = str(row.get("endedAt") or "")[:10]
         try:
