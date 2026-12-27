@@ -40,7 +40,7 @@ ACCESSORY_OR_BROKEN = re.compile(
     r"\b(coque|case|etui|étui|housse|cover|protection ecran|protection écran|"
     r"verre trempe|verre trempé|screen protector|chargeur|charger|adaptateur|"
     r"cable|câble|dock|station de charge|support|bracelet|strap|accessoire|accessory|"
-    r"spare part|replacement part|piece detachee|pieces detachees|pour pieces|"
+    r"spare part|replacement part|piece detachee|pieces detachees|pour pi[eè]ces|"
     r"for parts|not working|ne fonctionne pas|non fonctionnel|broken|hs|"
     r"a reparer|à réparer)\b",
     re.IGNORECASE,
