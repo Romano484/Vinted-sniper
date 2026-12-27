@@ -37,7 +37,7 @@ Chaque alerte comporte un bouton **Ouvrir l'annonce Vinted** et jusqu'à deux bo
 
 ## Automatisation
 
-Le workflow GitHub Actions est programmé toutes les 5 minutes et peut également être lancé manuellement depuis l'onglet Actions. GitHub précise que les tâches planifiées peuvent être retardées ou, en cas de forte charge, ne pas démarrer exactement à l'heure prévue.
+Le workflow GitHub Actions est programmé toutes les 5 minutes (aux minutes 02, 07, 12, etc. en UTC) et peut également être lancé manuellement depuis l'onglet Actions. Ce décalage évite la minute 00, souvent chargée. GitHub précise néanmoins que les tâches planifiées peuvent être retardées ou, en cas de forte charge, ne pas démarrer exactement à l'heure prévue.
 
 Workflow : https://github.com/Romano484/Vinted-sniper/blob/main/.github/workflows/vinted-sniper.yml
 Scanner : https://github.com/Romano484/Vinted-sniper/blob/main/scanner.py
