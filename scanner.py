@@ -197,10 +197,18 @@ def percentile(values, fraction):
     weight = position - lower
     return ordered[lower] * (1 - weight) + ordered[upper] * weight
 
+def normalize_title_tokens(value):
+    import unicodedata
+    text = unicodedata.normalize("NFKD", str(value).casefold()).encode("ascii", "ignore").decode("ascii")
+    text = re.sub(r"\b(\d+)\s*(gb|go)\b", r"\1gb", text)
+    text = re.sub(r"\b(\d+)\s*tb\b", r"\1tb", text)
+    text = re.sub(r"\b(\d+)(st|nd|rd|th)\b", r"\1", text)
+    return set(re.sub(r"[^a-z0-9]+", " ", text).split())
+
 def clean_sold_comps(data, query):
     """Only keep completed, used, private-seller EUR transactions from the last 90 days."""
     items = data.get("items", []) if isinstance(data, dict) else []
-    anchor = re.sub(r"[^a-z0-9]+", " ", query.casefold()).split()
+    anchor = normalize_title_tokens(query)
     ignored_phrases = (
         "for parts", "not working", "broken", "parts only", "case only",
         "battery only", "charger only", "replacement", "spare part",
@@ -252,12 +260,13 @@ def clean_sold_comps(data, query):
             continue
 
         # Ignore results that are obviously a different model when the title has enough detail.
-        row_tokens = set(title_norm.split())
-        model_tokens = [token for token in anchor if token not in {"apple", "samsung", "dji", "dyson", "sony", "bose", "nintendo", "valve"}]
-        if model_tokens:
-            matched = sum(1 for token in model_tokens if token in row_tokens)
-            if matched / len(model_tokens) < 0.65:
-                continue
+        model_tokens = anchor - {
+            "apple", "samsung", "dji", "dyson", "sony", "bose", "nintendo", "valve",
+            "generation", "gen", "inch", "series"
+        }
+        # Exact model identifiers (e.g. iPhone 15 Pro Max, Mini 4 Pro, V15) must all match.
+        if not model_tokens or not model_tokens.issubset(title_tokens):
+            continue
 
         sales.append({
             "title": title[:140],
