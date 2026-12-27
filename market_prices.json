@@ -1,0 +1,4 @@
+{
+  "_comment": "Ajouter ici des prix de marché validés en EUR, en utilisant le titre exact d'une annonce. Sans valeur vérifiée, le scanner ne déclenche pas d'alerte prix.",
+  "Example exact product title": 500
+}
