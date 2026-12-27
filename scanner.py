@@ -219,7 +219,7 @@ def clean_sold_comps(data, query):
             continue
         if str(row.get("soldCurrency", "")).upper() != "EUR":
             continue
-        if row.get("sellerType") not in (None, "private"):
+        if row.get("sellerType") != "private":
             continue
         condition = str(row.get("condition") or "").casefold()
         condition_id = row.get("conditionId")
@@ -441,7 +441,12 @@ def main():
             continue
         previous = evaluated.get(key)
         if previous and abs(float(previous.get("price", -1)) - item["price"]) < 0.01:
-            continue
+            try:
+                last_checked = datetime.fromisoformat(previous.get("at", ""))
+                if datetime.now(timezone.utc) - last_checked < timedelta(hours=24):
+                    continue
+            except (ValueError, TypeError):
+                pass
         query = sold_search_keyword(item["title"])
         if not query:
             continue
@@ -481,15 +486,15 @@ def main():
             continue
 
         message = (
-            f"💎 GROSSE OPPORTUNITÉ À VÉRIFIER\\n"
-            f"{item['title']}\\n"
-            f"Prix Vinted : {item['price']:.2f} €\\n"
-            f"Médiane des ventes réelles eBay.fr : {market:.2f} €\\n"
-            f"Fourchette centrale des ventes (P25–P75) : {comps['p25']:.2f}–{comps['p75']:.2f} €\\n"
-            f"Écart brut estimé : {gap:.2f} € ({discount:.0f} %)\\n"
-            f"Échantillon : {comps['sample_count']} ventes d'occasion, vendeurs particuliers, sur {SOLD_LOOKBACK_DAYS} jours\\n"
-            f"Modèle comparé : {query}\\n"
-            f"Ventes observées : {comps.get('oldest_sale')} à {comps.get('newest_sale')}\\n"
+            f"💎 GROSSE OPPORTUNITÉ À VÉRIFIER\n"
+            f"{item['title']}\n"
+            f"Prix Vinted : {item['price']:.2f} €\n"
+            f"Médiane des ventes réelles eBay.fr : {market:.2f} €\n"
+            f"Fourchette centrale des ventes (P25–P75) : {comps['p25']:.2f}–{comps['p75']:.2f} €\n"
+            f"Écart brut estimé : {gap:.2f} € ({discount:.0f} %)\n"
+            f"Échantillon : {comps['sample_count']} ventes d'occasion, vendeurs particuliers, sur {SOLD_LOOKBACK_DAYS} jours\n"
+            f"Modèle comparé : {query}\n"
+            f"Ventes observées : {comps.get('oldest_sale')} à {comps.get('newest_sale')}\n"
             "Écart brut avant frais, port, protection acheteur, éventuelle remise en état et frais de revente. "
             "Comparer l'état, la capacité, les accessoires et l'authenticité avant achat."
         )
