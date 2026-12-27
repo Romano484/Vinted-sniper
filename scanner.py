@@ -377,8 +377,8 @@ def get_sold_comps(query, state, lookups_this_run):
     result = fetch_sold_comps(query)
     if result.get("status") not in ("error", "missing_api_key", "auth_error", "quota_exhausted"):
         state.setdefault("models", {})[query] = result
-        if result.get("status") != "quota_exhausted":
-            state["requests_used"] = int(state.get("requests_used", 0)) + 1
+        state["requests_used"] = int(state.get("requests_used", 0)) + 1
+        state["daily_requests_used"] = int(state.get("daily_requests_used", 0)) + 1
         lookups_this_run += 1
     return result, lookups_this_run
 
