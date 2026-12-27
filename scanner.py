@@ -77,6 +77,8 @@ def sold_search_keyword(title):
     if m:
         chip = re.search(r"\b(m[1-5])\b", t, re.I)
         screen = re.search(r"\b(13|14|15|16)\s*(?:inch| pouces|″|”)?\b", t, re.I)
+        if not chip and not screen and not storage:
+            return None
         model = f"Apple MacBook {m.group(1).title()}"
         if chip:
             model += f" {chip.group(1).upper()}"
