@@ -6,8 +6,9 @@ from bs4 import BeautifulSoup
 
 TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
-MIN_DISCOUNT = float(os.getenv("MIN_DISCOUNT_PERCENT", "35"))
-MIN_SAVING = float(os.getenv("MIN_SAVING_EUR", "50"))
+# Alertes volontairement très sélectives : vraie décote importante + gros écart en euros.
+MIN_DISCOUNT = float(os.getenv("MIN_DISCOUNT_PERCENT", "50"))
+MIN_SAVING = float(os.getenv("MIN_SAVING_EUR", "100"))
 MARKET_FILE = Path("market_prices.json")
 SEEN_FILE = Path("seen_listings.json")
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36"}
@@ -21,8 +22,6 @@ def load_json(path, default):
 def telegram(message):
     if not TOKEN or not CHAT_ID:
         raise RuntimeError("Telegram secrets missing: TELEGRAM_BOT_TOKEN and/or TELEGRAM_CHAT_ID")
-
-    # Telegram peut fermer une connexion ponctuellement : réessayer avec délai croissant.
     for attempt in range(1, 4):
         try:
             response = requests.post(
@@ -69,7 +68,7 @@ def main():
         urls = load_json(Path("search_urls.json"), [])
     if not isinstance(urls, list) or not urls:
         raise SystemExit("No search URLs: search_urls.json must contain a JSON list.")
-    print(f"Starting scan of {len(urls)} configured search pages.")
+    print(f"Starting selective scan of {len(urls)} configured search pages.")
     markets = load_json(MARKET_FILE, {})
     seen = load_json(SEEN_FILE, {})
     listings = []
@@ -87,7 +86,10 @@ def main():
             print(f"Fetch/parse error: {type(exc).__name__}: {exc}")
         if index < len(urls)-1:
             time.sleep(4)
+
     alert_count = 0
+    skipped_unknown = 0
+    skipped_low_margin = 0
     for item in listings:
         key = hashlib.sha256(item["url"].encode()).hexdigest()
         if key in seen:
@@ -95,6 +97,7 @@ def main():
         title_norm = item["title"].casefold()
         market = None
         matched_model = None
+        # On ne notifie que les modèles exacts répertoriés, pas les annonces génériques.
         for model, value in markets.items():
             if model.startswith("_") or not isinstance(value, (int, float)):
                 continue
@@ -102,24 +105,32 @@ def main():
                 market = value
                 matched_model = model
                 break
-        if isinstance(market, (int, float)) and market > 0:
-            discount = (market-item["price"])/market*100
-            saving = market-item["price"]
-            label = (f"🎯 BON PLAN POTENTIEL — {discount:.1f}% sous la référence"
-                     if discount >= MIN_DISCOUNT and saving >= MIN_SAVING
-                     else f"📦 NOUVELLE ANNONCE (référence {matched_model}: {market:.2f} €; décote {discount:.1f}%)")
-            reference = f"Référence modèle : {matched_model} / {market:.2f} € neuf"
-        else:
-            label = "📦 NOUVELLE ANNONCE VINTED"
-            reference = "Pas de prix de référence fiable pour ce modèle"
-        message = f"{label}\\n{item['title']}\\nPrix annonce : {item['price']:.2f} €\\n{reference}\\n{item['url']}\\nVérifier vendeur, état, accessoires et authenticité."
+        if not isinstance(market, (int, float)) or market <= 0:
+            skipped_unknown += 1
+            continue
+        discount = (market-item["price"])/market*100
+        saving = market-item["price"]
+        # Une annonce doit franchir les deux seuils pour déclencher une notification.
+        if discount < MIN_DISCOUNT or saving < MIN_SAVING:
+            skipped_low_margin += 1
+            continue
+
+        message = (
+            f"💎 GROS BON PLAN POTENTIEL — {discount:.0f}% sous la référence\n"
+            f"{item['title']}\nPrix annonce : {item['price']:.2f} €\n"
+            f"Référence catalogue : {matched_model} / {market:.2f} €\n"
+            f"Écart brut estimé : {saving:.2f} €\n{item['url']}\n"
+            "Attention : prix catalogue neuf, pas une cote d'occasion ni un bénéfice net. "
+            "Vérifier modèle exact, état, accessoires, vendeur et authenticité."
+        )
         if telegram(message):
             seen[key] = datetime.now(timezone.utc).isoformat()
             alert_count += 1
         else:
             print(f"Telegram failed after retries; listing will be retried next scan: {item['url']}")
         time.sleep(1)
+
     SEEN_FILE.write_text(json.dumps(seen, indent=2), encoding="utf-8")
-    print(f"Finished. Listings parsed: {len(listings)}; alerts sent: {alert_count}.")
+    print(f"Finished. Parsed: {len(listings)}; alerts: {alert_count}; unknown model skipped: {skipped_unknown}; below thresholds skipped: {skipped_low_margin}.")
 if __name__ == "__main__":
     main()
