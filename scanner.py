@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 import requests
 from bs4 import BeautifulSoup
 
-TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
-CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 MIN_DISCOUNT = float(os.getenv("MIN_DISCOUNT_PERCENT", "35"))
 MIN_SAVING = float(os.getenv("MIN_SAVING_EUR", "50"))
 MARKET_FILE = Path("market_prices.json")
