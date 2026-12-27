@@ -32,7 +32,7 @@ def extract_items(html):
     # Vinted product cards commonly expose their title, price and item URL in page HTML.
     for a in soup.select('a[href*="/items/"]'):
         href = a.get("href", "")
-        if not re.search(r"/items/\\d+", href): continue
+        if not re.search(r"/items/\d+", href): continue
         url = href if href.startswith("http") else "https://www.vinted.fr" + href
         title = a.get("title") or a.get_text(" ", strip=True)
         if not title or len(title) < 5: continue
@@ -40,7 +40,7 @@ def extract_items(html):
         for _ in range(4):
             if card.parent: card = card.parent
         text = card.get_text(" ", strip=True)
-        m = re.search(r"(\\d[\\d\\s]*[,\\.]\\d{2})\\s*€", text)
+        m = re.search(r"(\d[\d\s]*[,\. ]\d{2})\s*€", text)
         if not m: continue
         price = float(m.group(1).replace(" ", "").replace(",", "."))
         found[url] = {"title": title[:180], "price": price, "url": url}
