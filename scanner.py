@@ -107,6 +107,8 @@ def sold_search_keyword(title):
     m = re.search(r"\bairpods\s*(pro|max)?\b", t, re.I)
     if m and m.group(1):
         gen = re.search(r"\b(1|2|3)\s*(?:e|ème|nd|rd|th)?\s*(?:generation|génération|gen)?\b", t, re.I)
+        if m.group(1).casefold() == "pro" and not gen:
+            return None
         query = "Apple AirPods " + m.group(1).title()
         if gen:
             query += " " + gen.group(1) + " generation"
@@ -218,9 +220,8 @@ def clean_sold_comps(data, query):
     cutoff = (datetime.now(timezone.utc) - timedelta(days=SOLD_LOOKBACK_DAYS)).date()
     for row in items:
         title = str(row.get("title") or "")
-        import unicodedata
-        title_ascii = unicodedata.normalize("NFKD", title.casefold()).encode("ascii", "ignore").decode("ascii")
-        title_norm = re.sub(r"[^a-z0-9]+", " ", title_ascii)
+        title_tokens = normalize_title_tokens(title)
+        title_norm = " ".join(title_tokens)
         if any(phrase in title_norm for phrase in ignored_phrases):
             continue
         if row.get("listingType") not in (None, "sold"):
