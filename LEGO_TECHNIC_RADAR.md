@@ -5,8 +5,8 @@ Scanner indépendant de PriceGlitch Radar et Vinted Sniper. Il utilise les pages
 ## Fréquence et charge réseau
 
 - GitHub Actions lance le scanner toutes les 5 minutes.
-- Les recherches Vinted sont réparties en 3 lots : 3 références sont consultées par exécution, puis le lot suivant au prochain passage. Les 9 références sont donc revisitées environ toutes les 15 minutes.
-- Les recherches Vinted sont triées par nouveautés (order=newest_first) et limitées à 40 annonces examinées par page.
+- Les recherches Vinted sont réparties en 3 lots : 2 références sont consultées par exécution, puis le lot suivant au prochain passage. Les 9 références sont donc revisitées environ toutes les 25 minutes.
+- Les recherches Vinted utilisent les pages catalogue publiques et sont limitées à 40 annonces examinées par page.
 - Bing RSS est une source secondaire interrogée au maximum toutes les 30 minutes. Les flux Google News ont été retirés car ils retournaient des erreurs HTTP 429 (Too Many Requests).
 - Les annonces sans prix lisible ne sont pas marquées définitivement comme vues : elles peuvent être réévaluées au passage suivant.
 - L'historique de déduplication est conservé pendant 21 jours pour éviter une croissance illimitée du fichier.
