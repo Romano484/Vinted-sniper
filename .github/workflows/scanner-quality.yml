@@ -5,6 +5,8 @@ on:
       - main
     paths:
       - "scanner.py"
+      - "priceglitch_radar.py"
+      - "priceglitch_watchlist.json"
       - "tests/**"
       - ".github/workflows/scanner-quality.yml"
   workflow_dispatch:
@@ -18,8 +20,10 @@ jobs:
           python-version: "3.11"
       - name: Install dependencies
         run: python -m pip install --disable-pip-version-check requests beautifulsoup4
-      - name: Compile scanner
-        run: python -m py_compile scanner.py
+      - name: Compile scanners
+        run: python -m py_compile scanner.py priceglitch_radar.py
+      - name: Validate PriceGlitch Radar watchlist
+        run: python -c "import json; d=json.load(open('priceglitch_watchlist.json', encoding='utf-8')); assert isinstance(d,list)"
       - name: Validate Vinted search URL JSON
         run: python -c "import json; urls=json.load(open('search_urls.json', encoding='utf-8')); assert isinstance(urls, list) and urls and all(isinstance(url, str) and url.startswith('https://www.vinted.fr/') for url in urls)"
       - name: Run unit tests
