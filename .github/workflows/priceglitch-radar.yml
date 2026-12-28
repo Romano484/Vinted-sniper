@@ -1,5 +1,12 @@
 name: PriceGlitch Radar scan
 on:
+  push:
+    paths:
+      - 'priceglitch_radar.py'
+      - 'priceglitch_sources.json'
+      - 'priceglitch_watchlist.json'
+      - 'tests/test_priceglitch_radar.py'
+      - '.github/workflows/priceglitch-radar.yml'
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
