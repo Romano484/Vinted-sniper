@@ -106,12 +106,16 @@ def is_physical_product(title, description, link):
     # Generic bargain headlines alone are not sufficient: product term + concrete price or product link.
     return has_product and (bool(price) or bool(link and urlparse(link).scheme in ("http","https")))
 
+def extract_prices(text):
+    """Extract explicit euro prices from feed titles/descriptions."""
+    return re.findall(r"\d[\d .,]*\s?€", str(text or ""))
+
+
 def scan_feeds(seen):
     sources=read(SOURCES,[])
     if not isinstance(sources,list):
         raise ValueError("priceglitch_sources.json doit être une liste JSON")
     keywords=re.compile(r"(erreur de prix|prix erron[eé]|price error|prix cass[eé]|prix fou|prix aberrant|prix glitch)",re.I)
-    price_pattern=re.compile(r"(\d[\d .,]*\s?€)")
     count=0
     for source in sources:
         try:
@@ -134,7 +138,7 @@ def scan_feeds(seen):
                     seen[key]=datetime.now(timezone.utc).isoformat()
                     continue
                 if keywords.search(text):
-                    prices=price_pattern.findall(text)
+                    prices=extract_prices(text)
                     msg=f"🛰️ PRICEGLITCH RADAR — produit / erreur potentielle\nSource : {source.get('name',urlparse(source['url']).netloc)}\n{title}\nPrix mentionné : {', '.join(prices[:4]) if prices else 'à vérifier'}\n{link}\nAlerte issue d’un flux public : vérifie prix final, vendeur, variante et stock."
                     if alert(msg): seen[key]=datetime.now(timezone.utc).isoformat();count+=1
                 else:
