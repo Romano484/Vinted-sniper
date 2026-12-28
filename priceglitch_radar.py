@@ -169,7 +169,7 @@ def scan_feeds(seen):
     if not isinstance(sources,list):
         raise ValueError("priceglitch_sources.json doit être une liste JSON")
     keywords=re.compile(r"(erreur de prix|prix erron[eé]|price error|price mistake|pricing error|prix cass[eé]|prix fou|prix aberrant|prix glitch|bug de prix|bug prix|erreur tarifaire|prix anormal|misprice|mispriced)",re.I)
-    count=0
+    count=0; fresh=0; stale=0; unknown_date=0
     for source in sources:
         try:
             r=requests.get(source["url"],headers=HEAD,timeout=20);r.raise_for_status()
@@ -187,6 +187,15 @@ def scan_feeds(seen):
                 link=clean_search_result_url(link)
                 desc=entry.findtext("description") or entry.findtext("{http://www.w3.org/2005/Atom}summary") or ""
                 text=BeautifulSoup(title+" "+desc,"html.parser").get_text(" ",strip=True)
+                published=entry_datetime(entry)
+                if published is None:
+                    unknown_date+=1
+                    continue
+                age_hours=(datetime.now(timezone.utc)-published).total_seconds()/3600
+                if age_hours < -2 or age_hours > MAX_AGE_HOURS:
+                    stale+=1
+                    continue
+                fresh+=1
                 key=hashlib.sha256((source["url"]+"|"+link+"|"+title).encode()).hexdigest()
                 if key in seen: continue
                 # Product-only alerts: skip general deal posts and non-shopping content.
@@ -195,13 +204,18 @@ def scan_feeds(seen):
                     continue
                 if keywords.search(text):
                     prices=extract_prices(text)
-                    msg=f"🛰️ PRICEGLITCH RADAR — produit / erreur potentielle\nSource : {source.get('name',urlparse(source['url']).netloc)}\n{title}\nPrix mentionné : {', '.join(prices[:4]) if prices else 'à vérifier'}\n{link}\nAlerte issue d’un flux public : vérifie prix final, vendeur, variante et stock."
-                    if alert(msg): seen[key]=datetime.now(timezone.utc).isoformat();count+=1
+                    if count>=MAX_FEED_ALERTS:
+                        print("Plafond alertes feed atteint, résultat conservé en seen:",title)
+                        seen[key]=datetime.now(timezone.utc).isoformat()
+                        continue
+                    msg=f"🛰️ PRICEGLITCH RADAR — récent ({age_hours:.1f} h)\\nSource : {source.get('name',urlparse(source['url']).netloc)}\\n{title}\\nPrix mentionné : {', '.join(prices[:4]) if prices else 'à vérifier'}\\n{link}\\nAlerte candidate, pas une erreur confirmée : vérifie prix final, vendeur, variante et stock."
+                    image_url=product_image_url(link)
+                    if alert(msg,image_url): seen[key]=datetime.now(timezone.utc).isoformat();count+=1
                 else:
                     seen[key]=datetime.now(timezone.utc).isoformat()
         except (requests.RequestException, ET.ParseError, KeyError, TypeError) as e:
             print("Flux inaccessible ou invalide",source.get("name","source"),e)
-    print(f"Flux produits scan: {len(sources)} moteurs/flux configurés, {count} alertes envoyées.")
+    print(f"Flux scan: {len(sources)} sources | {fresh} résultats récents | {stale} anciens exclus | {unknown_date} sans date exclus | {count} alertes (max {MAX_FEED_ALERTS}).")
 def main():
     seen=read(SEEN,{});hist=read(HISTORY,{})
     if not isinstance(seen,dict):seen={}
