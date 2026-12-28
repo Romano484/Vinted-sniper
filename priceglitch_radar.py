@@ -3,7 +3,7 @@
 import json, os, re, hashlib
 from pathlib import Path
 from datetime import datetime, timezone
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 import requests
 from bs4 import BeautifulSoup
 import xml.etree.ElementTree as ET
@@ -106,6 +106,18 @@ def is_physical_product(title, description, link):
     # Generic bargain headlines alone are not sufficient: product term + concrete price or product link.
     return has_product and (bool(price) or bool(link and urlparse(link).scheme in ("http","https")))
 
+def clean_search_result_url(link):
+    """Unwrap Bing News click-tracking links to the publisher's article URL."""
+    try:
+        parsed=urlparse(link or "")
+        if parsed.netloc.endswith("bing.com") and parsed.path.endswith("/apiclick.aspx"):
+            target=parse_qs(parsed.query).get("url",[])
+            if target and target[0].startswith(("http://","https://")):
+                return target[0]
+    except (ValueError,TypeError):
+        pass
+    return link
+
 def extract_prices(text):
     """Extract explicit euro prices from feed titles/descriptions."""
     return re.findall(r"\d[\d .,]*\s?€", str(text or ""))
@@ -131,6 +143,7 @@ def scan_feeds(seen):
                 if not link:
                     el=entry.find("{http://www.w3.org/2005/Atom}link")
                     if el is not None: link=el.attrib.get("href","")
+                link=clean_search_result_url(link)
                 desc=entry.findtext("description") or entry.findtext("{http://www.w3.org/2005/Atom}summary") or ""
                 text=BeautifulSoup(title+" "+desc,"html.parser").get_text(" ",strip=True)
                 key=hashlib.sha256((source["url"]+"|"+link+"|"+title).encode()).hexdigest()
@@ -147,7 +160,7 @@ def scan_feeds(seen):
                     seen[key]=datetime.now(timezone.utc).isoformat()
         except (requests.RequestException, ET.ParseError, KeyError, TypeError) as e:
             print("Flux inaccessible ou invalide",source.get("name","source"),e)
-    print(f"Flux produits scan: {len(sources)} sources, {count} alertes.")
+    print(f"Flux produits scan: {len(sources)} moteurs/flux configurés, {count} alertes envoyées.")
 def main():
     seen=read(SEEN,{});hist=read(HISTORY,{})
     if not isinstance(seen,dict):seen={}
