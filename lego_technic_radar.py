@@ -107,7 +107,7 @@ def main():
                 if sent>=MAX_RUN or daily>=MAX_DAY:
                     print("Quota reached; listing marked seen",title);seen[key]=datetime.now(timezone.utc).isoformat();continue
                 age=(datetime.now(timezone.utc)-dt).total_seconds()/3600
-                msg=f"🧱 LEGO TECHNIC — annonce récente ({age:.1f} h)\n{title}\nPrix repéré : {price:.2f} €\nSource : {src.get('name','RSS')}\n{link}\n\nPiste à vérifier : set exact, authenticité, pièces/notice/boîte, vendeur et frais. Marge non garantie : compare les ventes réellement conclues avant achat."
+                msg=f"💎 LEGO TECHNIC GROS SET — {code}\n{set_name} | {pieces:,} pièces\nPrix annonce : {price:.2f} €\nRéférence neuf historique : ~{reference:.0f} €\nÉcart brut estimé : {gap:.0f} € (seuil {MIN_GAP:.0f} €)\nAnnonce récente : {age:.1f} h\n{title}\nSource : {src.get('name','RSS')}\n{link}\n\nÉcart au prix neuf, pas une marge de revente garantie. Vérifie authenticité, complétude, ventes conclues, frais et livraison."
                 if send(msg,image_of(link)):
                     seen[key]=datetime.now(timezone.utc).isoformat();sent+=1;daily+=1;seen[dk]=daily
         except (requests.RequestException,ET.ParseError,KeyError,TypeError) as e:print("Feed error",src.get("name","source"),e)
