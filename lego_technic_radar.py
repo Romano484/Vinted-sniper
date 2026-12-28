@@ -48,7 +48,7 @@ SETS = {
     "42143": {"name": "Ferrari Daytona SP3", "pieces": 3778, "retail": 450,
               "aliases": ("ferrari daytona", "daytona sp3")},
     "42172": {"name": "McLaren P1", "pieces": 3893, "retail": 450,
-              "aliases": ("mclaren p1", "mclaren")},
+              "aliases": ("mclaren p1",)},
     "42056": {"name": "Porsche 911 GT3 RS", "pieces": 2704, "retail": 300,
               "aliases": ("porsche 911 gt3", "gt3 rs")},
     "42100": {"name": "Liebherr R 9800", "pieces": 4108, "retail": 450,
