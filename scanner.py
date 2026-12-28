@@ -11,7 +11,7 @@ import requests
 from bs4 import BeautifulSoup
 
 # Vinted scan settings
-TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip().replace("%0A", "").replace("%0D", "")
 CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
 SOLD_API_KEY = os.getenv("COMPSNIPER_API_KEY", "").strip()
 
@@ -119,7 +119,7 @@ def sold_search_keyword(title):
     m = re.search(r"\bairpods\s*(pro|max)?\b", t, re.I)
     if m and m.group(1):
         gen = re.search(r"\b(1|2|3)\s*(?:e|ème|nd|rd|th)?\s*(?:generation|génération|gen)?\b", t, re.I)
-        if m.group(1).casefold() == "pro" and not gen:
+        if not gen:
             return None
         query = "Apple AirPods " + m.group(1).title()
         if gen:
