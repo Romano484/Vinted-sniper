@@ -108,7 +108,7 @@ def main():
         "42110":("Land Rover Defender",2573,200),
         "42177":("Mercedes-Benz G 500",2891,250),
     }
-    set_pattern=re.compile(r"\\b("+ "|".join(SETS) + r")\\b",re.I)
+    set_pattern=re.compile(r"\b("+ "|".join(SETS) + r")\b",re.I)
     MIN_PIECES=int(os.getenv("LEGO_MIN_PIECES","2500"))
     MIN_GAP=float(os.getenv("LEGO_MIN_GROSS_GAP_EUR","150"))
     block=re.compile(r"(compatible|compatible avec lego|inspir[eé] de|notice seule|bo[iî]te vide|pi[eè]ces seules|non officiel|clone|fake|contrefa[cç]on|reproduction)",re.I)
