@@ -1,5 +1,5 @@
 import unittest
-from priceglitch_radar import parse_price, extract_price, is_physical_product
+from priceglitch_radar import parse_price, extract_price, is_physical_product, extract_prices
 
 class PriceParsingTests(unittest.TestCase):
     def test_euro_price(self):
@@ -19,6 +19,13 @@ class PriceParsingTests(unittest.TestCase):
 
     def test_named_product_accepted(self):
         self.assertTrue(is_physical_product("Dyson V15 aspirateur 299 €", "erreur de prix", "https://example.com/product"))
+
+
+    def test_extract_prices_from_feed_text(self):
+        self.assertEqual(extract_prices("Dyson V15 à 299 € au lieu de 499,99 €"), ["299 €", "499,99 €"])
+
+    def test_feed_product_has_concrete_price(self):
+        self.assertTrue(is_physical_product("Dyson V15 299 €", "erreur de prix", "https://example.com/product"))
 
     def test_non_euro_ignored(self):
         html = '<script type="application/ld+json">{"@type":"Product","offers":{"price":"129.99","priceCurrency":"USD"}}</script>'
