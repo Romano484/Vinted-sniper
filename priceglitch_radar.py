@@ -101,7 +101,7 @@ def is_physical_product(title, description, link):
         return False
     # Require a recognizable product category or a product-like brand/model identifier.
     product_terms=re.compile(r"(smartphone|iphone|ipad|macbook|ordinateur|pc portable|tablette|t[eé]l[eé]viseur|tv oled|console|ps5|xbox|switch|casque|[eé]couteur|airpods|enceinte|audio|appareil photo|camera|drone|dji|dyson|aspirateur|robot|montre connect[eé]e|garmin|gpu|carte graphique|processeur|ssd|disque dur|ram|clavier|souris|imprimante|[eé]cran|monitor|projecteur|r[eé]frig[eé]rateur|lave linge|machine [aà] caf[eé]|cafeti[eè]re|lego|jouet|chaussure|veste|sac|outil|perceuse)")
-    price= re.search(r"\\d[\\d .,]*\\s?€", text)
+    price= re.search(r"\d[\\d .,]*\\s?€", text)
     has_product=bool(product_terms.search(text))
     # Generic bargain headlines alone are not sufficient: product term + concrete price or product link.
     return has_product and (bool(price) or bool(link and urlparse(link).scheme in ("http","https")))
