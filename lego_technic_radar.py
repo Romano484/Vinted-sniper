@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LEGO Technic Deal Radar: recent public RSS listing discovery, no paid search API."""
+"""LEGO Technic Deal Radar: RSS discovery plus cautious direct Vinted search-page fetch."""
 import json, os, re, hashlib, requests, xml.etree.ElementTree as ET
 from pathlib import Path
 from datetime import datetime, timezone
@@ -52,6 +52,23 @@ def price_from(text):
     try:
         n=float(raw);return n if 1<=n<=10000 else None
     except ValueError:return None
+def vinted_search_urls():
+    queries=["LEGO Technic 42115","LEGO Technic 42083","LEGO Technic 42143","LEGO Technic 42172","LEGO Technic 42100","LEGO Technic 42131","LEGO Technic 42146","LEGO Technic 42056","LEGO Technic 42177"]
+    return [("Vinted public search: "+q,"https://www.vinted.fr/catalog?search_text="+requests.utils.quote(q)) for q in queries]
+def parse_vinted_page(url):
+    # Public pages only; no login, CAPTCHA bypass, proxy rotation or account actions.
+    r=requests.get(url,headers=HEAD,timeout=18);r.raise_for_status()
+    soup=BeautifulSoup(r.text,"html.parser");items=[]
+    for a in soup.select('a[href*="/items/"]'):
+        href=a.get("href","");title=a.get_text(" ",strip=True)
+        if not title or not href:continue
+        parent=a
+        for _ in range(3):
+            if parent.parent:parent=parent.parent
+        txt=parent.get_text(" ",strip=True)
+        full="https://www.vinted.fr"+href if href.startswith("/") else href
+        if full.startswith("https://www.vinted.fr/items/"):items.append((title,txt,full))
+    return list({x[2]:x for x in items}.values())
 def image_of(url):
     try:
         r=requests.get(url,headers=HEAD,timeout=10);r.raise_for_status()
@@ -95,6 +112,26 @@ def main():
     MIN_PIECES=int(os.getenv("LEGO_MIN_PIECES","2500"))
     MIN_GAP=float(os.getenv("LEGO_MIN_GROSS_GAP_EUR","150"))
     block=re.compile(r"(compatible|compatible avec lego|inspir[eé] de|notice seule|bo[iî]te vide|pi[eè]ces seules|non officiel|clone|fake|contrefa[cç]on|reproduction)",re.I)
+    # Attempt direct public Vinted search pages; if blocked, RSS scanning continues.
+    for source_name,search_url in vinted_search_urls():
+        try:
+            for title,txt,link in parse_vinted_page(search_url)[:40]:
+                key=hashlib.sha256((link+"|"+title).encode()).hexdigest()
+                if key in seen:continue
+                match=set_pattern.search(txt+" "+title)
+                if not match or block.search(txt+" "+title):
+                    seen[key]=datetime.now(timezone.utc).isoformat();continue
+                code=match.group(1);set_name,pieces,reference=SETS[code]
+                if pieces<MIN_PIECES:seen[key]=datetime.now(timezone.utc).isoformat();continue
+                price=price_from(txt+" "+title);gap=reference-price if price is not None else -1
+                if price is None or price>MAX_PRICE or gap<MIN_GAP:
+                    seen[key]=datetime.now(timezone.utc).isoformat();continue
+                if sent>=MAX_RUN or daily>=MAX_DAY:continue
+                msg=f"💎 LEGO TECHNIC VINTED — {code}\\n{set_name} | {pieces:,} pièces\\nPrix annonce : {price:.2f} €\\nRéférence neuf historique : ~{reference:.0f} €\\nÉcart brut estimé : {gap:.0f} €\\n{title}\\n{link}\\n\\nÉcart brut, pas marge garantie. Vérifie état, complétude, authenticité et frais."
+                if send(msg,image_of(link)):
+                    seen[key]=datetime.now(timezone.utc).isoformat();sent+=1;daily+=1;seen[dk]=daily
+        except (requests.RequestException,KeyError,TypeError) as e:
+            print("Vinted direct search unavailable",source_name,e)
     for src in sources:
         try:
             r=requests.get(src["url"],headers=HEAD,timeout=18);r.raise_for_status();root=ET.fromstring(r.content)
