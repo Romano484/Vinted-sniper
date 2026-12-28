@@ -94,5 +94,45 @@
   {
     "name": "Bing Search RSS — prix aberrant électronique",
     "url": "https://www.bing.com/search?q=prix%20aberrant%20%C3%A9lectronique&format=rss"
+  },
+  {
+    "name": "Google News — wrong price retail",
+    "url": "https://news.google.com/rss/search?q=wrong%20price%20retail&hl=en&gl=US&ceid=US:en"
+  },
+  {
+    "name": "Google News — mispriced product",
+    "url": "https://news.google.com/rss/search?q=mispriced%20product&hl=en&gl=US&ceid=US:en"
+  },
+  {
+    "name": "Google News — pricing error electronics",
+    "url": "https://news.google.com/rss/search?q=pricing%20error%20electronics&hl=en&gl=US&ceid=US:en"
+  },
+  {
+    "name": "Google News — prix erreur Amazon",
+    "url": "https://news.google.com/rss/search?q=prix%20erreur%20Amazon&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — prix affiché erreur",
+    "url": "https://news.google.com/rss/search?q=prix%20affich%C3%A9%20erreur%20produit&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — bug tarifaire",
+    "url": "https://news.google.com/rss/search?q=bug%20tarifaire%20produit&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — erreur prix Apple",
+    "url": "https://news.google.com/rss/search?q=erreur%20prix%20Apple&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Bing News — mispriced product",
+    "url": "https://www.bing.com/news/search?q=mispriced%20product&format=rss&setmkt=en-US"
+  },
+  {
+    "name": "Bing Search RSS — wrong price retail",
+    "url": "https://www.bing.com/search?q=wrong%20price%20retail&format=rss"
+  },
+  {
+    "name": "Bing Search RSS — pricing error electronics",
+    "url": "https://www.bing.com/search?q=pricing%20error%20electronics&format=rss"
   }
 ]
