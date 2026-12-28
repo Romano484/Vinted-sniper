@@ -115,7 +115,11 @@ def main():
     # Attempt direct public Vinted search pages; if blocked, RSS scanning continues.
     for source_name,search_url in vinted_search_urls():
         try:
-            for title,txt,link in parse_vinted_page(search_url)[:40]:
+            page_items=parse_vinted_page(search_url)
+            vinted_pages+=1
+            vinted_items+=len(page_items)
+            print(f"VINTED OK: {source_name} — HTTP page parsed, {len(page_items)} listing links")
+            for title,txt,link in page_items[:40]:
                 key=hashlib.sha256((link+"|"+title).encode()).hexdigest()
                 if key in seen:continue
                 match=set_pattern.search(txt+" "+title)
@@ -131,7 +135,8 @@ def main():
                 if send(msg,image_of(link)):
                     seen[key]=datetime.now(timezone.utc).isoformat();sent+=1;daily+=1;seen[dk]=daily
         except (requests.RequestException,KeyError,TypeError) as e:
-            print("Vinted direct search unavailable",source_name,e)
+            vinted_errors+=1
+            print(f"VINTED ERROR: {source_name}: {type(e).__name__}: {str(e)[:250]}")
     for src in sources:
         try:
             r=requests.get(src["url"],headers=HEAD,timeout=18);r.raise_for_status();root=ET.fromstring(r.content)
