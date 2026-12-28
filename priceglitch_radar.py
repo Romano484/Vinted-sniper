@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PriceGlitch Radar: free-feed deal discovery + optional watched product pages."""
+"""PriceGlitch Radar: product-only price error and abnormal price detection."""
 import json, os, re, hashlib
 from pathlib import Path
 from datetime import datetime, timezone
@@ -96,7 +96,7 @@ def scan_watchlist(seen,hist):
 def scan_feeds(seen):
     sources=read(SOURCES,[])
     if not isinstance(sources,list):raise ValueError("priceglitch_sources.json doit être une liste JSON")
-    keywords=re.compile(r"(erreur de prix|prix erron[eé]|price error|prix cass[eé]|prix fou|prix aberrant|prix glitch|deal|bon plan|promo|baisse de prix)",re.I)
+    keywords=re.compile(r"(erreur de prix|prix erron[eé]|price error|prix cass[eé]|prix fou|prix aberrant|prix glitch)",re.I)
     price_pattern=re.compile(r"(\d[\d .,]*\s?€)")
     count=0
     for source in sources:
