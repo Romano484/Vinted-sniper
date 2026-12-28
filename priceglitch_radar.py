@@ -101,7 +101,7 @@ def is_physical_product(title, description, link):
         return False
     # Require a recognizable product category or a product-like brand/model identifier.
     product_terms=re.compile(r"(smartphone|iphone|ipad|macbook|ordinateur|pc portable|tablette|t[eé]l[eé]viseur|tv oled|console|ps5|xbox|switch|casque|[eé]couteur|airpods|enceinte|audio|appareil photo|camera|drone|dji|dyson|aspirateur|robot|montre connect[eé]e|garmin|gpu|carte graphique|processeur|ssd|disque dur|ram|clavier|souris|imprimante|[eé]cran|monitor|projecteur|r[eé]frig[eé]rateur|lave linge|machine [aà] caf[eé]|cafeti[eè]re|lego|jouet|chaussure|veste|sac|outil|perceuse)")
-    price= re.search(r"\d[\\d .,]*\\s?€", text)
+    price= re.search(r"\d[\d .,]*\s?€", text)
     has_product=bool(product_terms.search(text))
     # Generic bargain headlines alone are not sufficient: product term + concrete price or product link.
     return has_product and (bool(price) or bool(link and urlparse(link).scheme in ("http","https")))
@@ -111,7 +111,7 @@ def scan_feeds(seen):
     if not isinstance(sources,list):
         raise ValueError("priceglitch_sources.json doit être une liste JSON")
     keywords=re.compile(r"(erreur de prix|prix erron[eé]|price error|prix cass[eé]|prix fou|prix aberrant|prix glitch)",re.I)
-    price_pattern=re.compile(r"(\\d[\\d .,]*\\s?€)")
+    price_pattern=re.compile(r"(\d[\d .,]*\s?€)")
     count=0
     for source in sources:
         try:
@@ -135,7 +135,7 @@ def scan_feeds(seen):
                     continue
                 if keywords.search(text):
                     prices=price_pattern.findall(text)
-                    msg=f"🛰️ PRICEGLITCH RADAR — produit / erreur potentielle\\nSource : {source.get('name',urlparse(source['url']).netloc)}\\n{title}\\nPrix mentionné : {', '.join(prices[:4]) if prices else 'à vérifier'}\\n{link}\\nAlerte issue d’un flux public : vérifie prix final, vendeur, variante et stock."
+                    msg=f"🛰️ PRICEGLITCH RADAR — produit / erreur potentielle\nSource : {source.get('name',urlparse(source['url']).netloc)}\n{title}\nPrix mentionné : {', '.join(prices[:4]) if prices else 'à vérifier'}\n{link}\nAlerte issue d’un flux public : vérifie prix final, vendeur, variante et stock."
                     if alert(msg): seen[key]=datetime.now(timezone.utc).isoformat();count+=1
                 else:
                     seen[key]=datetime.now(timezone.utc).isoformat()
