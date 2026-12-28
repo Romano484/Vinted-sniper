@@ -38,6 +38,8 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PRICEGLITCH_MIN_DROP_PERCENT: "40"
           PRICEGLITCH_MIN_SAVING_EUR: "100"
+          PRICEGLITCH_MAX_AGE_HOURS: "24"
+          PRICEGLITCH_MAX_FEED_ALERTS_PER_RUN: "3"
         run: python priceglitch_radar.py
       - name: Save scan history
         run: |
