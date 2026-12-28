@@ -106,7 +106,7 @@ def price_from(text):
     """Extract a euro amount in either '49,90 €' or '€ 49.90' form."""
     text = str(text).replace("\u202f", " ").replace("\u00a0", " ")
     number = r"(?:\d{1,3}(?:[ .]\d{3})+(?:[,.]\d{1,2})?|\d+(?:[,.]\d{1,2})?)"
-    match = re.search(r"€\s*(" + number + r")|(" + number + r")\s*(?:€|EUR)\b?", text, re.I)
+    match = re.search(r"€\s*(" + number + r")|(" + number + r")\s*(?:€|EUR)(?![A-Za-z])", text, re.I)
     if not match:
         # EUR followed by punctuation/end is also common in extracted cards.
         match = re.search(r"(" + number + r")\s*EUR\b", text, re.I)
