@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""LEGO Technic Deal Radar: recent public RSS listing discovery, no paid search API."""
+import json, os, re, hashlib, requests, xml.etree.ElementTree as ET
+from pathlib import Path
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from urllib.parse import urlparse, parse_qs
+from bs4 import BeautifulSoup
+
+SOURCES=Path("lego_sources.json")
+SEEN=Path("lego_seen.json")
+TOKEN=os.getenv("TELEGRAM_BOT_TOKEN","").strip()
+CHAT=os.getenv("TELEGRAM_CHAT_ID","").strip()
+MAX_AGE=float(os.getenv("LEGO_MAX_AGE_HOURS","24"))
+MAX_PRICE=float(os.getenv("LEGO_MAX_LISTING_PRICE_EUR","120"))
+MAX_RUN=int(os.getenv("LEGO_MAX_ALERTS_PER_RUN","2"))
+MAX_DAY=int(os.getenv("LEGO_MAX_ALERTS_PER_DAY","5"))
+HEAD={"User-Agent":"Mozilla/5.0 (compatible; LegoTechnicDealRadar/1.0)","Accept-Language":"fr-FR,fr;q=0.9"}
+
+def read(path, default):
+    try:return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError,ValueError):return default
+def write(path,data):path.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
+def date_of(entry):
+    for tag in ("pubDate","published","updated","{http://www.w3.org/2005/Atom}published","{http://www.w3.org/2005/Atom}updated"):
+        raw=entry.findtext(tag)
+        if not raw:continue
+        try:
+            dt=parsedate_to_datetime(raw)
+            if dt.tzinfo is None:dt=dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(timezone.utc)
+        except (ValueError,TypeError,OverflowError):
+            try:
+                dt=datetime.fromisoformat(raw.replace("Z","+00:00"))
+                if dt.tzinfo is None:dt=dt.replace(tzinfo=timezone.utc)
+                return dt.astimezone(timezone.utc)
+            except (ValueError,TypeError):pass
+    return None
+def clean_url(url):
+    p=urlparse(url or "")
+    if p.netloc.endswith("bing.com") and p.path.endswith("/apiclick.aspx"):
+        u=parse_qs(p.query).get("url",[])
+        if u and u[0].startswith(("http://","https://")):return u[0]
+    return url
+def price_from(text):
+    text=str(text).replace("\u202f"," ").replace("\u00a0"," ")
+    m=re.search(r"(?<!\d)(?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d{1,2})?\s?(?:€|EUR)",text,re.I)
+    if not m:return None
+    raw=re.sub(r"\s*(?:€|EUR)$","",m.group(),flags=re.I).strip()
+    if re.fullmatch(r"\d{1,3}(?:[ .]\d{3})+",raw):raw=re.sub(r"[ .]","",raw)
+    else:raw=raw.replace(" ","").replace(",",".")
+    try:
+        n=float(raw);return n if 1<=n<=10000 else None
+    except ValueError:return None
+def image_of(url):
+    try:
+        r=requests.get(url,headers=HEAD,timeout=10);r.raise_for_status()
+        soup=BeautifulSoup(r.text,"html.parser")
+        for a in ({"property":"og:image"},{"name":"twitter:image"}):
+            m=soup.find("meta",attrs=a)
+            if m and m.get("content","").startswith("http"):return m["content"]
+    except requests.RequestException as e:print("Image skip",e)
+    return None
+def send(text,image_url=None):
+    if not TOKEN or not CHAT:print("Telegram secrets absent");return False
+    try:
+        if image_url:
+            try:
+                r=requests.get(image_url,headers=HEAD,timeout=10);r.raise_for_status()
+                if r.headers.get("content-type","").startswith("image/") and len(r.content)<8_000_000:
+                    t=requests.post(f"https://api.telegram.org/bot{TOKEN}/sendPhoto",data={"chat_id":CHAT,"caption":text[:1024]},files={"photo":("lego.jpg",r.content,r.headers.get("content-type","image/jpeg"))},timeout=20)
+                    t.raise_for_status();return True
+            except requests.RequestException as e:print("Image fallback",e)
+        r=requests.post(f"https://api.telegram.org/bot{TOKEN}/sendMessage",data={"chat_id":CHAT,"text":text,"disable_web_page_preview":True},timeout=15);r.raise_for_status();return True
+    except requests.RequestException as e:print("Telegram error",e);return False
+def main():
+    sources=read(SOURCES,[])
+    if not isinstance(sources,list):raise ValueError("lego_sources.json must be a list")
+    seen=read(SEEN,{})
+    if not isinstance(seen,dict):seen={}
+    day=datetime.now(timezone.utc).strftime("%Y-%m-%d");dk="__alerts_"+day;daily=int(seen.get(dk,0));sent=0;fresh=0
+    technic=re.compile(r"lego\s*(?:®)?\s*technic|technic\s*lego|\b421\d\d\b|\b420\d\d\b|\b422\d\d\b",re.I)
+    block=re.compile(r"(compatible|compatible avec lego|inspir[eé] de|notice seule|bo[iî]te vide|pi[eè]ces seules|non officiel|clone|fake|contrefa[cç]on|reproduction)",re.I)
+    for src in sources:
+        try:
+            r=requests.get(src["url"],headers=HEAD,timeout=18);r.raise_for_status();root=ET.fromstring(r.content)
+            entries=root.findall(".//item")+root.findall(".//{http://www.w3.org/2005/Atom}entry")
+            for e in entries[:60]:
+                title=e.findtext("title") or e.findtext("{http://www.w3.org/2005/Atom}title") or ""
+                link=e.findtext("link") or ""
+                if not link:
+                    x=e.find("{http://www.w3.org/2005/Atom}link")
+                    if x is not None:link=x.attrib.get("href","")
+                link=clean_url(link)
+                desc=e.findtext("description") or e.findtext("{http://www.w3.org/2005/Atom}summary") or ""
+                txt=BeautifulSoup(title+" "+desc,"html.parser").get_text(" ",strip=True)
+                dt=date_of(e)
+                if not dt or (datetime.now(timezone.utc)-dt).total_seconds()>MAX_AGE*3600:continue
+                fresh+=1
+                key=hashlib.sha256((link+"|"+title).encode()).hexdigest()
+                if key in seen:continue
+                if not technic.search(txt) or block.search(txt):
+                    seen[key]=datetime.now(timezone.utc).isoformat();continue
+                price=price_from(txt)
+                if price is None or price>MAX_PRICE:
+                    seen[key]=datetime.now(timezone.utc).isoformat();continue
+                if sent>=MAX_RUN or daily>=MAX_DAY:
+                    print("Quota reached; listing marked seen",title);seen[key]=datetime.now(timezone.utc).isoformat();continue
+                age=(datetime.now(timezone.utc)-dt).total_seconds()/3600
+                msg=f"🧱 LEGO TECHNIC — annonce récente ({age:.1f} h)\n{title}\nPrix repéré : {price:.2f} €\nSource : {src.get('name','RSS')}\n{link}\n\nPiste à vérifier : set exact, authenticité, pièces/notice/boîte, vendeur et frais. Marge non garantie : compare les ventes réellement conclues avant achat."
+                if send(msg,image_of(link)):
+                    seen[key]=datetime.now(timezone.utc).isoformat();sent+=1;daily+=1;seen[dk]=daily
+        except (requests.RequestException,ET.ParseError,KeyError,TypeError) as e:print("Feed error",src.get("name","source"),e)
+    write(SEEN,seen);print(f"LEGO radar terminé: {len(sources)} flux, {fresh} résultats récents, {sent} alertes.")
+if __name__=="__main__":main()
