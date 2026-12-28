@@ -7,6 +7,7 @@ from urllib.parse import urlparse, parse_qs
 import requests
 from bs4 import BeautifulSoup
 import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 
 WATCH=Path("priceglitch_watchlist.json")
 SOURCES=Path("priceglitch_sources.json")
@@ -16,18 +17,58 @@ TOKEN=os.getenv("TELEGRAM_BOT_TOKEN","").strip().replace("%0A","").replace("%0D"
 CHAT=os.getenv("TELEGRAM_CHAT_ID","").strip()
 DROP=float(os.getenv("PRICEGLITCH_MIN_DROP_PERCENT","40"))
 SAVE=float(os.getenv("PRICEGLITCH_MIN_SAVING_EUR","100"))
+MAX_AGE_HOURS=float(os.getenv("PRICEGLITCH_MAX_AGE_HOURS","24"))
+MAX_FEED_ALERTS=int(os.getenv("PRICEGLITCH_MAX_FEED_ALERTS_PER_RUN","3"))
 HEAD={"User-Agent":"PriceGlitchRadar/1.1 (+deal feed scanner; contact not configured)","Accept-Language":"fr-FR,fr;q=0.9,en;q=0.7"}
 
 def read(path,default):
     try:return json.loads(path.read_text(encoding="utf-8"))
     except (OSError,ValueError):return default
 def write(path,data):path.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
-def alert(msg):
+def alert(msg, image_url=None):
     if not TOKEN or not CHAT: print("Telegram secrets missing");return False
     try:
-        r=requests.post(f"https://api.telegram.org/bot{TOKEN}/sendMessage",data={"chat_id":CHAT,"text":msg,"disable_web_page_preview":False},timeout=15)
+        if image_url:
+            try:
+                image=requests.get(image_url,headers=HEAD,timeout=12)
+                image.raise_for_status()
+                if len(image.content)<=8_000_000 and image.headers.get("content-type","").startswith("image/"):
+                    r=requests.post(f"https://api.telegram.org/bot{TOKEN}/sendPhoto",data={"chat_id":CHAT,"caption":msg[:1024]},files={"photo":("product.jpg",image.content,image.headers.get("content-type","image/jpeg"))},timeout=20)
+                    r.raise_for_status();return True
+            except requests.RequestException as e: print("Image Telegram indisponible, envoi texte:",e)
+        r=requests.post(f"https://api.telegram.org/bot{TOKEN}/sendMessage",data={"chat_id":CHAT,"text":msg,"disable_web_page_preview":True},timeout=15)
         r.raise_for_status();return True
     except requests.RequestException as e: print("Telegram error:",e);return False
+
+def entry_datetime(entry):
+    for tag in ("pubDate","published","updated","{http://www.w3.org/2005/Atom}published","{http://www.w3.org/2005/Atom}updated"):
+        raw=entry.findtext(tag)
+        if not raw: continue
+        try:
+            dt=parsedate_to_datetime(raw)
+            if dt.tzinfo is None: dt=dt.replace(tzinfo=timezone.utc)
+            return dt.astimezone(timezone.utc)
+        except (TypeError,ValueError,OverflowError):
+            try:
+                dt=datetime.fromisoformat(raw.replace("Z","+00:00"))
+                if dt.tzinfo is None: dt=dt.replace(tzinfo=timezone.utc)
+                return dt.astimezone(timezone.utc)
+            except (TypeError,ValueError): pass
+    return None
+
+def product_image_url(url):
+    try:
+        r=requests.get(url,headers=HEAD,timeout=12);r.raise_for_status()
+        soup=BeautifulSoup(r.text,"html.parser")
+        for attrs in ({"property":"og:image"},{"name":"twitter:image"},{"itemprop":"image"}):
+            tag=soup.find("meta",attrs=attrs)
+            if tag and tag.get("content","").startswith(("https://","http://")):
+                return tag["content"]
+        img=soup.find("img",src=True)
+        if img and img["src"].startswith(("https://","http://")): return img["src"]
+    except (requests.RequestException,ValueError) as e:
+        print("Image produit introuvable:",url,e)
+    return None
 def parse_price(s):
     """Parse common French/European price strings without confusing decimals and thousands."""
     if s is None:
