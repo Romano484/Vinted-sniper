@@ -40,7 +40,7 @@ jobs:
           LEGO_MIN_GROSS_GAP_EUR: "150"
           LEGO_MAX_ALERTS_PER_RUN: "2"
           LEGO_MAX_ALERTS_PER_DAY: "5"
-          LEGO_VINTED_BATCH_SIZE: "3"
+          LEGO_VINTED_BATCH_SIZE: "2"
           LEGO_VINTED_MAX_ITEMS_PER_PAGE: "40"
           LEGO_RSS_INTERVAL_MINUTES: "30"
           LEGO_SEEN_TTL_DAYS: "21"
@@ -50,5 +50,20 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add lego_seen.json
-          git diff --cached --quiet || git commit -m "Update LEGO Technic radar history"
-          git push origin HEAD:main
+          if git diff --cached --quiet; then
+            echo "No history changes to save."
+            exit 0
+          fi
+          git commit -m "Update LEGO Technic radar history"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              echo "History saved successfully."
+              exit 0
+            fi
+            echo "Push attempt $attempt failed; retrying after refreshing main."
+            sleep $((attempt * 3))
+          done
+          echo "Unable to save deduplication history after 3 attempts."
+          exit 1
