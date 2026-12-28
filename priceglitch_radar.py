@@ -47,7 +47,7 @@ def parse_price(s):
         return value if 1 <= value <= 100000 else None
     except ValueError:
         return None
-def extract_price(html):
+def product_price(html):
     soup=BeautifulSoup(html,"html.parser")
     for node in soup.find_all("script",type="application/ld+json"):
         try: data=json.loads(node.string or node.get_text())
@@ -70,7 +70,7 @@ def extract_price(html):
             p=parse_price(tag.get("content") or tag.get("value"))
             if p:return p
     return None
-def product_price(html):\n    return extract_price(html)\n\ndef scan_watchlist(seen,hist):
+def extract_price(html):\n    return product_price(html)\n\ndef product_price(html):\n    return extract_price(html)\n\ndef scan_watchlist(seen,hist):
     items=read(WATCH,[])
     if not isinstance(items,list):raise ValueError("watchlist doit être une liste JSON")
     for item in items:
