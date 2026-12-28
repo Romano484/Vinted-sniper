@@ -1,5 +1,46 @@
 [
-  {"name":"Dealabs — bons plans","url":"https://www.dealabs.com/rss"},
-  {"name":"Reddit r/ bons plans France","url":"https://www.reddit.com/r/bonsplans/.rss"},
-  {"name":"Reddit r/ deals","url":"https://www.reddit.com/r/deals/.rss"}
+  {
+    "name": "Dealabs — bons plans",
+    "url": "https://www.dealabs.com/rss"
+  },
+  {
+    "name": "Reddit r/ bons plans France",
+    "url": "https://www.reddit.com/r/bonsplans/.rss"
+  },
+  {
+    "name": "Reddit r/ deals",
+    "url": "https://www.reddit.com/r/deals/.rss"
+  },
+  {
+    "name": "Google News — recherche web: erreur de prix produit France",
+    "url": "https://news.google.com/rss/search?q=erreur%20de%20prix%20produit%20France&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — recherche web: bug prix produit",
+    "url": "https://news.google.com/rss/search?q=bug%20prix%20produit&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — recherche web: prix glitch high tech",
+    "url": "https://news.google.com/rss/search?q=prix%20glitch%20high%20tech&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — recherche web: erreur tarifaire produit",
+    "url": "https://news.google.com/rss/search?q=erreur%20tarifaire%20produit&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — recherche web: price error deal France",
+    "url": "https://news.google.com/rss/search?q=price%20error%20deal%20France&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — recherche web: price mistake electronics",
+    "url": "https://news.google.com/rss/search?q=price%20mistake%20electronics&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — recherche web: prix aberrant électronique",
+    "url": "https://news.google.com/rss/search?q=prix%20aberrant%20%C3%A9lectronique&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — recherche web: prix cassé erreur prix",
+    "url": "https://news.google.com/rss/search?q=prix%20cass%C3%A9%20erreur%20prix&hl=fr&gl=FR&ceid=FR:fr"
+  }
 ]
