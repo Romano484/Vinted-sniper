@@ -79,7 +79,21 @@ def main():
     seen=read(SEEN,{})
     if not isinstance(seen,dict):seen={}
     day=datetime.now(timezone.utc).strftime("%Y-%m-%d");dk="__alerts_"+day;daily=int(seen.get(dk,0));sent=0;fresh=0
-    technic=re.compile(r"lego\s*(?:®)?\s*technic|technic\s*lego|\b421\d\d\b|\b420\d\d\b|\b422\d\d\b",re.I)
+    SETS={
+        "42115":("Lamborghini Sián FKP 37",3696,370),
+        "42083":("Bugatti Chiron",3599,370),
+        "42143":("Ferrari Daytona SP3",3778,450),
+        "42172":("McLaren P1",3893,450),
+        "42056":("Porsche 911 GT3 RS",2704,300),
+        "42100":("Liebherr R 9800",4108,450),
+        "42131":("Cat D11 Bulldozer",3854,450),
+        "42146":("Liebherr LR 11000",2883,680),
+        "42110":("Land Rover Defender",2573,200),
+        "42177":("Mercedes-Benz G 500",2891,250),
+    }
+    set_pattern=re.compile(r"\\b("+ "|".join(SETS) + r")\\b",re.I)
+    MIN_PIECES=int(os.getenv("LEGO_MIN_PIECES","2500"))
+    MIN_GAP=float(os.getenv("LEGO_MIN_GROSS_GAP_EUR","150"))
     block=re.compile(r"(compatible|compatible avec lego|inspir[eé] de|notice seule|bo[iî]te vide|pi[eè]ces seules|non officiel|clone|fake|contrefa[cç]on|reproduction)",re.I)
     for src in sources:
         try:
@@ -99,10 +113,16 @@ def main():
                 fresh+=1
                 key=hashlib.sha256((link+"|"+title).encode()).hexdigest()
                 if key in seen:continue
-                if not technic.search(txt) or block.search(txt):
+                match=set_pattern.search(txt)
+                if not match or block.search(txt):
+                    seen[key]=datetime.now(timezone.utc).isoformat();continue
+                code=match.group(1)
+                set_name,pieces,reference=SETS[code]
+                if pieces<MIN_PIECES:
                     seen[key]=datetime.now(timezone.utc).isoformat();continue
                 price=price_from(txt)
-                if price is None or price>MAX_PRICE:
+                gap=reference-price if price is not None else -1
+                if price is None or price>MAX_PRICE or gap<MIN_GAP:
                     seen[key]=datetime.now(timezone.utc).isoformat();continue
                 if sent>=MAX_RUN or daily>=MAX_DAY:
                     print("Quota reached; listing marked seen",title);seen[key]=datetime.now(timezone.utc).isoformat();continue
