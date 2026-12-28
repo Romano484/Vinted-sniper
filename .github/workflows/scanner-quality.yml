@@ -20,5 +20,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check requests beautifulsoup4
       - name: Compile scanner
         run: python -m py_compile scanner.py
+      - name: Validate Vinted search URL JSON
+        run: python -c "import json; urls=json.load(open('search_urls.json', encoding='utf-8')); assert isinstance(urls, list) and urls and all(isinstance(url, str) and url.startswith('https://www.vinted.fr/') for url in urls)"
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
