@@ -18,7 +18,8 @@ CHAT=os.getenv("TELEGRAM_CHAT_ID","").strip()
 DROP=float(os.getenv("PRICEGLITCH_MIN_DROP_PERCENT","40"))
 SAVE=float(os.getenv("PRICEGLITCH_MIN_SAVING_EUR","100"))
 MAX_AGE_HOURS=float(os.getenv("PRICEGLITCH_MAX_AGE_HOURS","24"))
-MAX_FEED_ALERTS=int(os.getenv("PRICEGLITCH_MAX_FEED_ALERTS_PER_RUN","3"))
+MAX_FEED_ALERTS=int(os.getenv("PRICEGLITCH_MAX_FEED_ALERTS_PER_RUN","2"))
+MAX_FEED_ALERTS_PER_DAY=int(os.getenv("PRICEGLITCH_MAX_FEED_ALERTS_PER_DAY","5"))
 HEAD={"User-Agent":"PriceGlitchRadar/1.1 (+deal feed scanner; contact not configured)","Accept-Language":"fr-FR,fr;q=0.9,en;q=0.7"}
 
 def read(path,default):
@@ -170,6 +171,8 @@ def scan_feeds(seen):
         raise ValueError("priceglitch_sources.json doit être une liste JSON")
     keywords=re.compile(r"(erreur de prix|prix erron[eé]|price error|price mistake|pricing error|prix cass[eé]|prix fou|prix aberrant|prix glitch|bug de prix|bug prix|erreur tarifaire|prix anormal|misprice|mispriced)",re.I)
     count=0; fresh=0; stale=0; unknown_date=0
+    day_key="__feed_alerts_"+datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    daily_count=int(seen.get(day_key,0))
     for source in sources:
         try:
             r=requests.get(source["url"],headers=HEAD,timeout=20);r.raise_for_status()
@@ -204,18 +207,19 @@ def scan_feeds(seen):
                     continue
                 if keywords.search(text):
                     prices=extract_prices(text)
-                    if count>=MAX_FEED_ALERTS:
-                        print("Plafond alertes feed atteint, résultat conservé en seen:",title)
+                    if count>=MAX_FEED_ALERTS or daily_count>=MAX_FEED_ALERTS_PER_DAY:
+                        print("Plafond alertes atteint, résultat conservé en seen:",title)
                         seen[key]=datetime.now(timezone.utc).isoformat()
                         continue
                     msg=f"🛰️ PRICEGLITCH RADAR — récent ({age_hours:.1f} h)\\nSource : {source.get('name',urlparse(source['url']).netloc)}\\n{title}\\nPrix mentionné : {', '.join(prices[:4]) if prices else 'à vérifier'}\\n{link}\\nAlerte candidate, pas une erreur confirmée : vérifie prix final, vendeur, variante et stock."
                     image_url=product_image_url(link)
-                    if alert(msg,image_url): seen[key]=datetime.now(timezone.utc).isoformat();count+=1
+                    if alert(msg,image_url):
+                        seen[key]=datetime.now(timezone.utc).isoformat();count+=1;daily_count+=1;seen[day_key]=daily_count
                 else:
                     seen[key]=datetime.now(timezone.utc).isoformat()
         except (requests.RequestException, ET.ParseError, KeyError, TypeError) as e:
             print("Flux inaccessible ou invalide",source.get("name","source"),e)
-    print(f"Flux scan: {len(sources)} sources | {fresh} résultats récents | {stale} anciens exclus | {unknown_date} sans date exclus | {count} alertes (max {MAX_FEED_ALERTS}).")
+    print(f"Flux scan: {len(sources)} sources | {fresh} résultats récents | {stale} anciens exclus | {unknown_date} sans date exclus | {count} alertes (max {MAX_FEED_ALERTS}/scan, {MAX_FEED_ALERTS_PER_DAY}/jour).")
 def main():
     seen=read(SEEN,{});hist=read(HISTORY,{})
     if not isinstance(seen,dict):seen={}
