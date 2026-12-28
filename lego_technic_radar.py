@@ -95,7 +95,7 @@ def main():
     if not isinstance(sources,list):raise ValueError("lego_sources.json must be a list")
     seen=read(SEEN,{})
     if not isinstance(seen,dict):seen={}
-    day=datetime.now(timezone.utc).strftime("%Y-%m-%d");dk="__alerts_"+day;daily=int(seen.get(dk,0));sent=0;fresh=0
+    day=datetime.now(timezone.utc).strftime("%Y-%m-%d");dk="__alerts_"+day;daily=int(seen.get(dk,0));sent=0;fresh=0;vinted_pages=0;vinted_items=0;vinted_errors=0
     SETS={
         "42115":("Lamborghini Sián FKP 37",3696,370),
         "42083":("Bugatti Chiron",3599,370),
@@ -168,5 +168,5 @@ def main():
                 if send(msg,image_of(link)):
                     seen[key]=datetime.now(timezone.utc).isoformat();sent+=1;daily+=1;seen[dk]=daily
         except (requests.RequestException,ET.ParseError,KeyError,TypeError) as e:print("Feed error",src.get("name","source"),e)
-    write(SEEN,seen);print(f"LEGO radar terminé: {len(sources)} flux, {fresh} résultats récents, {sent} alertes.")
+    write(SEEN,seen);print(f"LEGO radar terminé: {len(sources)} flux RSS, {fresh} résultats RSS récents, {vinted_pages} pages Vinted récupérées, {vinted_items} annonces extraites, {vinted_errors} erreurs Vinted, {sent} alertes.")
 if __name__=="__main__":main()
