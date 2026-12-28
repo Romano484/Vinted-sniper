@@ -32,6 +32,8 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           LEGO_MAX_AGE_HOURS: "24"
           LEGO_MAX_LISTING_PRICE_EUR: "120"
+          LEGO_MIN_PIECES: "2500"
+          LEGO_MIN_GROSS_GAP_EUR: "150"
           LEGO_MAX_ALERTS_PER_RUN: "2"
           LEGO_MAX_ALERTS_PER_DAY: "5"
         run: python lego_technic_radar.py
