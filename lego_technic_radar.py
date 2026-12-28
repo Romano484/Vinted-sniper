@@ -6,7 +6,7 @@ import os
 import re
 import unicodedata
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -163,8 +163,7 @@ def vinted_search_urls():
     ]
     return [
         ("Vinted: " + query,
-         "https://www.vinted.fr/catalog?search_text=" + requests.utils.quote(query)
-         + "&order=newest_first")
+         "https://www.vinted.fr/catalog?search_text=" + requests.utils.quote(query))
         for query in queries
     ]
 
@@ -274,7 +273,7 @@ def send_telegram(message, image_url=None):
 
 def prune_seen(seen):
     cutoff = utcnow().timestamp() - SEEN_TTL_DAYS * 86400
-    keep_meta = {"__vinted_cursor", "__last_rss_scan"}
+    keep_meta = {"__vinted_cursor", "__last_rss_scan", "__vinted_cooldown_until", "__vinted_backoff_minutes"}
     cleaned = {}
     for key, value in seen.items():
         if key in keep_meta or key.startswith("__alerts_"):
@@ -359,6 +358,19 @@ def evaluate_listing(item, source, seen, counters):
 
 
 def scan_vinted(seen, counters):
+    cooldown_raw = seen.get("__vinted_cooldown_until")
+    if cooldown_raw:
+        try:
+            cooldown_until = datetime.fromisoformat(cooldown_raw.replace("Z", "+00:00"))
+            if cooldown_until.tzinfo is None:
+                cooldown_until = cooldown_until.replace(tzinfo=timezone.utc)
+            if utcnow() < cooldown_until.astimezone(timezone.utc):
+                remaining = int((cooldown_until.astimezone(timezone.utc) - utcnow()).total_seconds() // 60) + 1
+                print(f"VINTED PAUSED: server previously returned 403/429; retry in about {remaining} min.")
+                return
+        except (ValueError, TypeError):
+            seen.pop("__vinted_cooldown_until", None)
+
     searches = vinted_search_urls()
     cursor = int(seen.get("__vinted_cursor", 0)) % len(searches)
     batch_size = min(VINTED_BATCH_SIZE, len(searches))
@@ -370,6 +382,8 @@ def scan_vinted(seen, counters):
             items, status = parse_vinted_page(search_url)
             counters["vinted_pages_ok"] += 1
             counters["vinted_items_raw"] += len(items)
+            seen.pop("__vinted_cooldown_until", None)
+            seen["__vinted_backoff_minutes"] = 30
             print(f"VINTED OK: {source_name} — HTTP {status}, {len(items)} liens uniques")
             for item in items[:VINTED_MAX_ITEMS_PER_PAGE]:
                 if item["url"] in run_links:
@@ -379,9 +393,15 @@ def scan_vinted(seen, counters):
                 counters["vinted_items_checked"] += 1
                 evaluate_listing(item, "Vinted", seen, counters)
         except requests.HTTPError as exc:
-            status = exc.response.status_code if exc.response is not None else "?"
+            status = exc.response.status_code if exc.response is not None else 0
             counters["vinted_errors"] += 1
             print(f"VINTED HTTP ERROR: {source_name} — HTTP {status}: {str(exc)[:180]}")
+            if status in (403, 429):
+                backoff = min(max(int(seen.get("__vinted_backoff_minutes", 30)), 30), 360)
+                seen["__vinted_cooldown_until"] = (utcnow() + timedelta(minutes=backoff)).isoformat()
+                seen["__vinted_backoff_minutes"] = min(backoff * 2, 360)
+                print(f"VINTED BACKOFF: no further Vinted requests for {backoff} minutes; no block bypass attempted.")
+                break
         except requests.RequestException as exc:
             counters["vinted_errors"] += 1
             print(f"VINTED REQUEST ERROR: {source_name} — {type(exc).__name__}: {str(exc)[:180]}")
