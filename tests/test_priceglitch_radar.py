@@ -1,5 +1,5 @@
 import unittest
-from priceglitch_radar import parse_price, extract_price, is_physical_product, extract_prices, clean_search_result_url
+from priceglitch_radar import parse_price, extract_price, is_physical_product, extract_prices, clean_search_result_url, entry_datetime
 
 class PriceParsingTests(unittest.TestCase):
     def test_euro_price(self):
@@ -34,6 +34,18 @@ class PriceParsingTests(unittest.TestCase):
     def test_normal_url_preserved(self):
         link = "https://shop.example/product"
         self.assertEqual(clean_search_result_url(link), link)
+
+    def test_rss_recent_date_parsed(self):
+        import xml.etree.ElementTree as ET
+        from datetime import timezone
+        entry = ET.fromstring("<item><pubDate>Sun, 28 Dec 2026 10:00:00 GMT</pubDate></item>")
+        self.assertIsNotNone(entry_datetime(entry))
+        self.assertEqual(entry_datetime(entry).tzinfo, timezone.utc)
+
+    def test_rss_missing_date_rejected(self):
+        import xml.etree.ElementTree as ET
+        entry = ET.fromstring("<item><title>Product</title></item>")
+        self.assertIsNone(entry_datetime(entry))
 
     def test_non_euro_ignored(self):
         html = '<script type="application/ld+json">{"@type":"Product","offers":{"price":"129.99","priceCurrency":"USD"}}</script>'
