@@ -115,7 +115,7 @@ def scan_feeds(seen):
     sources=read(SOURCES,[])
     if not isinstance(sources,list):
         raise ValueError("priceglitch_sources.json doit être une liste JSON")
-    keywords=re.compile(r"(erreur de prix|prix erron[eé]|price error|prix cass[eé]|prix fou|prix aberrant|prix glitch)",re.I)
+    keywords=re.compile(r"(erreur de prix|prix erron[eé]|price error|price mistake|pricing error|prix cass[eé]|prix fou|prix aberrant|prix glitch|bug de prix|bug prix|erreur tarifaire|prix anormal|misprice|mispriced)",re.I)
     count=0
     for source in sources:
         try:
