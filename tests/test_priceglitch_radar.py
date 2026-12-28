@@ -1,5 +1,5 @@
 import unittest
-from priceglitch_radar import parse_price, extract_price, is_physical_product, extract_prices
+from priceglitch_radar import parse_price, extract_price, is_physical_product, extract_prices, clean_search_result_url
 
 class PriceParsingTests(unittest.TestCase):
     def test_euro_price(self):
@@ -26,6 +26,14 @@ class PriceParsingTests(unittest.TestCase):
 
     def test_feed_product_has_concrete_price(self):
         self.assertTrue(is_physical_product("Dyson V15 299 €", "erreur de prix", "https://example.com/product"))
+
+    def test_bing_news_tracking_url_unwrapped(self):
+        link = "https://www.bing.com/news/apiclick.aspx?url=https%3A%2F%2Fshop.example%2Fproduct&ref=abc"
+        self.assertEqual(clean_search_result_url(link), "https://shop.example/product")
+
+    def test_normal_url_preserved(self):
+        link = "https://shop.example/product"
+        self.assertEqual(clean_search_result_url(link), link)
 
     def test_non_euro_ignored(self):
         html = '<script type="application/ld+json">{"@type":"Product","offers":{"price":"129.99","priceCurrency":"USD"}}</script>'
