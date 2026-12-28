@@ -32,13 +32,13 @@ def parse_price(s):
     """Parse common French/European price strings without confusing decimals and thousands."""
     if s is None:
         return None
-    text=str(s).replace("\\u202f"," ").replace("\\u00a0"," ").strip()
-    match=re.search(r"(?<!\\d)(?:\\d{1,3}(?:[ .]\\d{3})+|\\d+)(?:[,.]\\d{1,2})?",text)
+    text=str(s).replace("\u202f"," ").replace("\u00a0"," ").strip()
+    match=re.search(r"(?<!\d)(?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d{1,2})?",text)
     if not match:
         return None
     raw=match.group().strip()
     # Grouped thousands (1 299 or 1.299) are distinct from decimal comma/dot.
-    if re.fullmatch(r"\\d{1,3}(?:[ .]\\d{3})+",raw):
+    if re.fullmatch(r"\d{1,3}(?:[ .]\d{3})+",raw):
         normalized=re.sub(r"[ .]","",raw)
     else:
         normalized=raw.replace(" ","").replace(",",".")
@@ -93,11 +93,25 @@ def scan_watchlist(seen,hist):
                 msg=f"🚨 PRICEGLITCH RADAR — baisse inhabituelle ?\n{item.get('name','Produit')}\nPrix : {price:.2f} € | référence : {ref:.2f} €\n-{drop:.1f}% / économie {saving:.2f} €\n{item['url']}\nVérifie vendeur, variante, livraison et panier."
                 if alert(msg):seen[key]=f"{price:.2f}"
         except Exception as e:print("Page produit échouée",item.get("url"),e)
+def is_physical_product(title, description, link):
+    """Reject generic deal posts, services, group orders and non-product announcements."""
+    text=BeautifulSoup(f"{title} {description}", "html.parser").get_text(" ", strip=True).lower()
+    blocked=re.compile(r"(bon de commande|commande group[eé]e|achat group[eé]|service|prestation|abonnement|assurance|formation|billet|voyage|location|coupon seul|code promo seul|recrutement|emploi|offre d'emploi|concours|collecte|donation|crowdfunding)")
+    if blocked.search(text):
+        return False
+    # Require a recognizable product category or a product-like brand/model identifier.
+    product_terms=re.compile(r"(smartphone|iphone|ipad|macbook|ordinateur|pc portable|tablette|t[eé]l[eé]viseur|tv oled|console|ps5|xbox|switch|casque|[eé]couteur|airpods|enceinte|audio|appareil photo|camera|drone|dji|dyson|aspirateur|robot|montre connect[eé]e|garmin|gpu|carte graphique|processeur|ssd|disque dur|ram|clavier|souris|imprimante|[eé]cran|monitor|projecteur|r[eé]frig[eé]rateur|lave linge|machine [aà] caf[eé]|cafeti[eè]re|lego|jouet|chaussure|veste|sac|outil|perceuse)")
+    price= re.search(r"\\d[\\d .,]*\\s?€", text)
+    has_product=bool(product_terms.search(text))
+    # Generic bargain headlines alone are not sufficient: product term + concrete price or product link.
+    return has_product and (bool(price) or bool(link and urlparse(link).scheme in ("http","https")))
+
 def scan_feeds(seen):
     sources=read(SOURCES,[])
-    if not isinstance(sources,list):raise ValueError("priceglitch_sources.json doit être une liste JSON")
+    if not isinstance(sources,list):
+        raise ValueError("priceglitch_sources.json doit être une liste JSON")
     keywords=re.compile(r"(erreur de prix|prix erron[eé]|price error|prix cass[eé]|prix fou|prix aberrant|prix glitch)",re.I)
-    price_pattern=re.compile(r"(\d[\d .,]*\s?€)")
+    price_pattern=re.compile(r"(\\d[\\d .,]*\\s?€)")
     count=0
     for source in sources:
         try:
@@ -106,22 +120,28 @@ def scan_feeds(seen):
             entries=root.findall(".//item")
             entries+=root.findall(".//{http://www.w3.org/2005/Atom}entry")
             for entry in entries[:100]:
-                title=entry.findtext("title") or entry.findtext("{http://www.w3.org/2005/Atom}title") or "Bon plan repéré"
+                title=entry.findtext("title") or entry.findtext("{http://www.w3.org/2005/Atom}title") or ""
                 link=entry.findtext("link") or ""
                 if not link:
                     el=entry.find("{http://www.w3.org/2005/Atom}link")
-                    if el is not None:link=el.attrib.get("href","")
+                    if el is not None: link=el.attrib.get("href","")
                 desc=entry.findtext("description") or entry.findtext("{http://www.w3.org/2005/Atom}summary") or ""
                 text=BeautifulSoup(title+" "+desc,"html.parser").get_text(" ",strip=True)
                 key=hashlib.sha256((source["url"]+"|"+link+"|"+title).encode()).hexdigest()
-                if key in seen:continue
+                if key in seen: continue
+                # Product-only alerts: skip general deal posts and non-shopping content.
+                if not is_physical_product(title,desc,link):
+                    seen[key]=datetime.now(timezone.utc).isoformat()
+                    continue
                 if keywords.search(text):
                     prices=price_pattern.findall(text)
-                    msg=f"🛰️ PRICEGLITCH RADAR — deal / erreur potentielle\nSource : {source.get('name',urlparse(source['url']).netloc)}\n{title}\nPrix mentionné : {', '.join(prices[:4]) if prices else 'à vérifier'}\n{link}\nAlerte de source publique : confirme le prix et le stock sur le site marchand."
-                    if alert(msg):seen[key]=datetime.now(timezone.utc).isoformat();count+=1
-                else:seen[key]=datetime.now(timezone.utc).isoformat()
-        except Exception as e:print("Flux inaccessible",source.get("name"),e)
-    print(f"Flux deal scan: {len(sources)} sources, {count} alertes.")
+                    msg=f"🛰️ PRICEGLITCH RADAR — produit / erreur potentielle\\nSource : {source.get('name',urlparse(source['url']).netloc)}\\n{title}\\nPrix mentionné : {', '.join(prices[:4]) if prices else 'à vérifier'}\\n{link}\\nAlerte issue d’un flux public : vérifie prix final, vendeur, variante et stock."
+                    if alert(msg): seen[key]=datetime.now(timezone.utc).isoformat();count+=1
+                else:
+                    seen[key]=datetime.now(timezone.utc).isoformat()
+        except (requests.RequestException, ET.ParseError, KeyError, TypeError) as e:
+            print("Flux inaccessible ou invalide",source.get("name","source"),e)
+    print(f"Flux produits scan: {len(sources)} sources, {count} alertes.")
 def main():
     seen=read(SEEN,{});hist=read(HISTORY,{})
     if not isinstance(seen,dict):seen={}
