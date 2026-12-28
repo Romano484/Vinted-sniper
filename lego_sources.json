@@ -1,21 +1,5 @@
 [
   {
-    "name": "Google News — LEGO Technic Vinted annonces",
-    "url": "https://news.google.com/rss/search?q=LEGO%20Technic%20Vinted%20annonce&hl=fr&gl=FR&ceid=FR:fr"
-  },
-  {
-    "name": "Google News — LEGO Technic Leboncoin",
-    "url": "https://news.google.com/rss/search?q=LEGO%20Technic%20Leboncoin%20voiture&hl=fr&gl=FR&ceid=FR:fr"
-  },
-  {
-    "name": "Google News — LEGO Technic occasion prix",
-    "url": "https://news.google.com/rss/search?q=LEGO%20Technic%20occasion%20prix%20voiture&hl=fr&gl=FR&ceid=FR:fr"
-  },
-  {
-    "name": "Google News — LEGO Technic lot",
-    "url": "https://news.google.com/rss/search?q=lot%20LEGO%20Technic%20voiture%20pas%20cher&hl=fr&gl=FR&ceid=FR:fr"
-  },
-  {
     "name": "Bing Search RSS — LEGO Technic Vinted",
     "url": "https://www.bing.com/search?q=LEGO+Technic+Vinted+voiture&format=rss"
   },
@@ -26,9 +10,5 @@
   {
     "name": "Bing News RSS — LEGO Technic occasion",
     "url": "https://www.bing.com/news/search?q=LEGO+Technic+occasion+voiture&format=rss&setmkt=fr-FR"
-  },
-  {
-    "name": "Google News — LEGO Technic set référence 421",
-    "url": "https://news.google.com/rss/search?q=LEGO%20Technic%20421%20annonce%20occasion&hl=fr&gl=FR&ceid=FR:fr"
   }
 ]
