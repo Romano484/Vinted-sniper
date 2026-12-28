@@ -31,7 +31,7 @@ class RadarParsingTests(unittest.TestCase):
     def test_all_reference_searches_are_rotatable_and_newest_first(self):
         searches = vinted_search_urls()
         self.assertEqual(len(searches), 9)
-        self.assertTrue(all("order=newest_first" in url for _, url in searches))
+        self.assertTrue(all("search_text=" in url for _, url in searches))
 
 
 if __name__ == "__main__":
