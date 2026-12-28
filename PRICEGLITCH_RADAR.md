@@ -1,36 +1,16 @@
-# PriceGlitch Radar
+# PriceGlitch Radar — recherche gratuite
 
-Un scanner indépendant du Vinted Sniper, dans le même dépôt GitHub. Son workflow est séparé et ne modifie pas le scanner Vinted.
+Scanner distinct du Vinted Sniper, lancé toutes les 5 minutes via GitHub Actions.
 
-## Ce qu'il fait
-- Exécute une vérification automatique toutes les 5 minutes (et peut être lancé manuellement).
-- Surveille les URL produit que tu ajoutes dans `priceglitch_watchlist.json`.
-- Lit le prix exposé dans les données structurées e-commerce (JSON-LD) ou les métadonnées prix courantes du HTML.
-- Compare le prix au prix de référence que tu renseignes.
-- Envoie une alerte Telegram si la baisse atteint par défaut **40 % et 100 € d'économie**.
-- Mémorise les prix et évite de répéter la même alerte pour le même prix.
+## Recherche découverte
+Il lit des flux RSS publics configurés dans `priceglitch_sources.json` (Dealabs et communautés Reddit de bons plans par défaut), repère les publications mentionnant deals, promotions ou erreurs de prix, puis envoie une alerte Telegram avec le titre, le prix cité si présent et le lien vers la source.
 
-## Configuration
-Dans `priceglitch_watchlist.json`, remplace l'exemple par des pages produit réelles :
+Il continue aussi de vérifier les URL produits facultatives dans `priceglitch_watchlist.json`, en lisant les données structurées du HTML et en comparant au prix de référence.
 
-```json
-[
-  {
-    "name": "DJI modèle précis",
-    "url": "https://www.amazon.fr/dp/ASIN",
-    "reference_price_eur": 699,
-    "min_drop_percent": 40,
-    "min_saving_eur": 100
-  }
-]
-```
+## Réglages
+Seuils par défaut pour les URL suivies : 40 % et 100 € d'écart. Les flux communautaires alertent sur les posts pertinents sans prétendre prouver une erreur de prix. Ajoute ou retire les flux dans le JSON.
 
-Le prix de référence doit correspondre au prix habituel / prix public crédible, pas à un prix barré artificiellement gonflé. Tu peux définir des seuils spécifiques à chaque produit.
+Secrets GitHub utilisés : `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID`, les mêmes que Vinted Sniper.
 
-Les secrets GitHub existants `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID` sont réutilisés. Aucun secret supplémentaire n'est nécessaire.
-
-## Limites importantes
-Ce prototype ne recherche pas automatiquement l'ensemble du catalogue Amazon ou de tout le web : il surveille une liste d'URL produit que tu lui fournis. Les sites peuvent bloquer les requêtes GitHub Actions, cacher le prix au HTML ou servir un prix personnalisé / vendeur tiers. Dans ces cas, le scan le signale sans inventer de prix. Une alerte indique un prix inhabituel à vérifier, pas la preuve d'une erreur de prix ni la garantie que la commande sera honorée.
-
-## Lancer un test
-GitHub → Actions → **PriceGlitch Radar scan** → Run workflow.
+## Limites / transparence
+Cette version gratuite ne scrute pas littéralement tous les sites Internet ni tout le catalogue Amazon. Elle découvre des deals via des flux publics/communautaires, puis vérifie les pages produit ajoutées. Les flux peuvent avoir un retard, certains sites bloquent les requêtes GitHub, et une erreur de prix peut être corrigée rapidement. Les alertes RSS sont des pistes à vérifier, pas une garantie d'erreur ni d'achat honoré.
