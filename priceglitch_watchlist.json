@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Exemple — remplace par un produit à surveiller",
+    "url": "https://www.amazon.fr/dp/XXXXXXXXXX",
+    "reference_price_eur": 499.99,
+    "min_drop_percent": 40,
+    "min_saving_eur": 100
+  }
+]
