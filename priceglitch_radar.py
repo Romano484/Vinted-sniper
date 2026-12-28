@@ -120,6 +120,8 @@ def scan_feeds(seen):
     for source in sources:
         try:
             r=requests.get(source["url"],headers=HEAD,timeout=20);r.raise_for_status()
+            if "news.google.com/rss/search" in source["url"]:
+                print("Recherche web RSS:",source.get("name","Google News"),"HTTP",r.status_code)
             root=ET.fromstring(r.content)
             entries=root.findall(".//item")
             entries+=root.findall(".//{http://www.w3.org/2005/Atom}entry")
