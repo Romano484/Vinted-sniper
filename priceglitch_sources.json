@@ -4,43 +4,95 @@
     "url": "https://www.dealabs.com/rss"
   },
   {
-    "name": "Reddit r/ bons plans France",
+    "name": "Dealabs — deals HOT",
+    "url": "https://www.dealabs.com/rss/hot.xml"
+  },
+  {
+    "name": "Reddit r/bonsplans",
     "url": "https://www.reddit.com/r/bonsplans/.rss"
   },
   {
-    "name": "Reddit r/ deals",
+    "name": "Reddit r/deals",
     "url": "https://www.reddit.com/r/deals/.rss"
   },
   {
-    "name": "Google News — recherche web: erreur de prix produit France",
+    "name": "Reddit r/buildapcsales",
+    "url": "https://www.reddit.com/r/buildapcsales/.rss"
+  },
+  {
+    "name": "Reddit r/frugalmalefashion",
+    "url": "https://www.reddit.com/r/frugalmalefashion/.rss"
+  },
+  {
+    "name": "Google News — erreur prix produit France",
     "url": "https://news.google.com/rss/search?q=erreur%20de%20prix%20produit%20France&hl=fr&gl=FR&ceid=FR:fr"
   },
   {
-    "name": "Google News — recherche web: bug prix produit",
+    "name": "Google News — bug prix produit",
     "url": "https://news.google.com/rss/search?q=bug%20prix%20produit&hl=fr&gl=FR&ceid=FR:fr"
   },
   {
-    "name": "Google News — recherche web: prix glitch high tech",
+    "name": "Google News — prix glitch high tech",
     "url": "https://news.google.com/rss/search?q=prix%20glitch%20high%20tech&hl=fr&gl=FR&ceid=FR:fr"
   },
   {
-    "name": "Google News — recherche web: erreur tarifaire produit",
+    "name": "Google News — erreur tarifaire produit",
     "url": "https://news.google.com/rss/search?q=erreur%20tarifaire%20produit&hl=fr&gl=FR&ceid=FR:fr"
   },
   {
-    "name": "Google News — recherche web: price error deal France",
+    "name": "Google News — price error deal France",
     "url": "https://news.google.com/rss/search?q=price%20error%20deal%20France&hl=fr&gl=FR&ceid=FR:fr"
   },
   {
-    "name": "Google News — recherche web: price mistake electronics",
+    "name": "Google News — price mistake electronics",
     "url": "https://news.google.com/rss/search?q=price%20mistake%20electronics&hl=fr&gl=FR&ceid=FR:fr"
   },
   {
-    "name": "Google News — recherche web: prix aberrant électronique",
+    "name": "Google News — prix aberrant électronique",
     "url": "https://news.google.com/rss/search?q=prix%20aberrant%20%C3%A9lectronique&hl=fr&gl=FR&ceid=FR:fr"
   },
   {
-    "name": "Google News — recherche web: prix cassé erreur prix",
+    "name": "Google News — prix cassé erreur prix",
     "url": "https://news.google.com/rss/search?q=prix%20cass%C3%A9%20erreur%20prix&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — erreur prix smartphone",
+    "url": "https://news.google.com/rss/search?q=erreur%20prix%20smartphone&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — erreur prix informatique",
+    "url": "https://news.google.com/rss/search?q=erreur%20prix%20informatique&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — erreur prix électroménager",
+    "url": "https://news.google.com/rss/search?q=erreur%20prix%20%C3%A9lectrom%C3%A9nager&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Google News — erreur prix console jeux vidéo",
+    "url": "https://news.google.com/rss/search?q=erreur%20prix%20console%20jeux%20vid%C3%A9o&hl=fr&gl=FR&ceid=FR:fr"
+  },
+  {
+    "name": "Bing News — price error France",
+    "url": "https://www.bing.com/news/search?q=price%20error%20France&format=rss&setmkt=fr-FR"
+  },
+  {
+    "name": "Bing News — erreur prix produit",
+    "url": "https://www.bing.com/news/search?q=erreur%20prix%20produit&format=rss&setmkt=fr-FR"
+  },
+  {
+    "name": "Bing News — price mistake electronics",
+    "url": "https://www.bing.com/news/search?q=price%20mistake%20electronics&format=rss&setmkt=fr-FR"
+  },
+  {
+    "name": "Bing Search RSS — erreur de prix produit",
+    "url": "https://www.bing.com/search?q=erreur%20de%20prix%20produit&format=rss"
+  },
+  {
+    "name": "Bing Search RSS — price error deal",
+    "url": "https://www.bing.com/search?q=price%20error%20deal&format=rss"
+  },
+  {
+    "name": "Bing Search RSS — prix aberrant électronique",
+    "url": "https://www.bing.com/search?q=prix%20aberrant%20%C3%A9lectronique&format=rss"
   }
 ]
