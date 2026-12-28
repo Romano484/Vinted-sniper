@@ -1,13 +1,15 @@
-# LEGO Technic Deal Radar
+# LEGO Technic Deal Radar — gros sets à forte décote
 
-Scanner indépendant de PriceGlitch Radar et Vinted Sniper. Il utilise uniquement des flux RSS publics (Google News/Bing), sans Search API payante ni nouvelle clé. GitHub Actions le lance toutes les 15 minutes et réutilise les secrets Telegram déjà configurés.
+Scanner indépendant de PriceGlitch Radar et Vinted Sniper. Utilise uniquement les flux RSS publics Google News/Bing, sans Search API payante ni nouvelle clé. GitHub Actions le lance toutes les 15 minutes et réutilise les secrets Telegram existants.
 
-## Cible
-- LEGO Technic, principalement voitures et sets de références 420xx/421xx/422xx.
-- Résultats publiés dans les dernières 24 heures.
-- Prix mentionné jusqu'à 120 € (réglable dans le workflow).
-- Maximum 2 alertes par scan et 5 par jour, avec image si la page en fournit une.
-- Les annonces compatibles, copies, pièces seules ou boîtes/notice seules sont filtrées autant que possible.
+## Filtrage strict
+- Whitelist de grosses références Technic : Lamborghini Sián 42115, Bugatti Chiron 42083, Ferrari Daytona SP3 42143, McLaren P1 42172, Porsche GT3 RS 42056, Liebherr R 9800 42100, Cat D11 42131, Liebherr LR 11000 42146, Land Rover Defender 42110 et Mercedes G 500 42177.
+- 2 500 pièces minimum (configurable).
+- Annonce avec prix explicite maximum 120 €.
+- Écart brut minimum de 150 € par rapport à une référence historique du prix neuf du set (configurable).
+- Dernières 24 h, maximum 2 alertes par scan et 5 par jour.
+- Exclut autant que possible clones, compatibles, pièces seules et boîte/notice seules.
+- Message Telegram indique référence, nom, pièces, prix trouvé, prix neuf de référence, écart brut et lien.
 
-## Important
-Ce scanner découvre des pistes via les résultats indexés, pas toutes les annonces Vinted/Leboncoin en direct. Les flux RSS peuvent ne pas exposer toutes les annonces ou leurs prix/dates. Les alertes ne certifient ni authenticité, ni complétude, ni marge. Avant achat, compare la référence exacte et les ventes conclues, puis compte frais, livraison et temps de revente. Respecte les règles des plateformes et n'automatise pas l'achat.
+## Limites importantes
+L'écart affiché est une différence par rapport à un prix neuf historique, pas une marge de revente garantie. Pour calculer une vraie marge, vérifier les ventes réellement conclues du set complet/authentique et déduire frais de plateforme, livraison et éventuels manques. Le radar repère les résultats indexés dans les RSS, il ne parcourt pas toutes les annonces Vinted/Leboncoin en direct : il peut donc rater des annonces.
